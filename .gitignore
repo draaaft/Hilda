@@ -30,3 +30,7 @@ AGENTS.md
 
 # drafts
 drafts/
+
+# generated Hero review assets
+scripts/hero/.cache/
+scripts/hero/debug/

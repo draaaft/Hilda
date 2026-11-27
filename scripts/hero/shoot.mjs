@@ -1,0 +1,36 @@
+import { mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const base = process.argv[2] ?? 'http://localhost:4321/';
+const output = new URL('./debug/shots/', import.meta.url);
+const shots = {
+	default: '',
+	left: '?view=-1,0',
+	right: '?view=1,0',
+	up: '?view=0,-1',
+	down: '?view=0,1',
+	'scroll-half': '?scroll=0.5',
+	'scroll-end': '?scroll=1',
+	layers: '?debug=layers',
+	crop: '?debug=crop',
+};
+
+const browser = await chromium.launch();
+try {
+	await mkdir(output, { recursive: true });
+	for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+		const page = await browser.newPage({ viewport });
+		for (const [name, query] of Object.entries(shots)) {
+			await page.goto(new URL(query, base).href);
+			await page.locator('canvas.hero-canvas[data-rendering="active"]').waitFor();
+			await page.waitForTimeout(800);
+			const path = fileURLToPath(new URL(`${viewport.width}x${viewport.height}-${name}.png`, output));
+			await page.screenshot({ path });
+			console.log(path);
+		}
+		await page.close();
+	}
+} finally {
+	await browser.close();
+}

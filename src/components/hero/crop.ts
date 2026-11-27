@@ -1,5 +1,5 @@
 export const HERO_POSITION = { x: 0.55, y: 0.43 };
-export const HERO_ZOOM = 1.06;
+export const HERO_ZOOM = 1.10;
 
 export function heroCrop(viewWidth: number, viewHeight: number, imageWidth: number, imageHeight: number) {
 	const ratio = (viewWidth / viewHeight) / (imageWidth / imageHeight);

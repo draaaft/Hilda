@@ -14,7 +14,7 @@ import { HERO_POSITION, HERO_ZOOM } from './crop';
 			alt="Claude Monet, Water Lily Pond, 1900"
 			formats={['avif', 'webp']}
 			widths={[1600, 2400, 3000]}
-			sizes="106vw"
+			sizes={`${Math.round(HERO_ZOOM * 100)}vw`}
 			loading="eager"
 			fetchpriority="high"
 		/>
@@ -61,8 +61,7 @@ import { HERO_POSITION, HERO_ZOOM } from './crop';
 	import { renderHero } from './renderer';
 
 	for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas.hero-canvas')) {
-		const painting = canvas.parentElement?.querySelector('picture img');
-		if (painting instanceof HTMLImageElement) void renderHero(canvas, painting);
+		void renderHero(canvas);
 	}
 </script>
 
@@ -107,13 +106,20 @@ import { HERO_POSITION, HERO_ZOOM } from './crop';
 		transition: opacity 600ms ease;
 	}
 
-	.hero-canvas[data-rendering='crop'] {
+	.hero-canvas[data-rendering='active'][data-debug='crop'] {
 		opacity: 0.5;
+		transition: none;
 	}
 
-	.hero:has(.hero-canvas[data-rendering='crop']) .painting::before,
-	.hero:has(.hero-canvas[data-rendering='crop']) .painting::after {
+	.hero:has(.hero-canvas[data-rendering='active']) .painting::before,
+	.hero:has(.hero-canvas[data-rendering='active']) .painting::after {
 		visibility: hidden;
+		transition: visibility 0s 600ms;
+	}
+
+	.hero:has(.hero-canvas[data-rendering='active'][data-debug='crop']) .painting::before,
+	.hero:has(.hero-canvas[data-rendering='active'][data-debug='crop']) .painting::after {
+		transition: none;
 	}
 
 	.painting::before {

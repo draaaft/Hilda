@@ -34,3 +34,6 @@ drafts/
 # generated Hero review assets
 scripts/hero/.cache/
 scripts/hero/debug/
+
+# coding agent briefs and logs
+scripts/hero/.agent/

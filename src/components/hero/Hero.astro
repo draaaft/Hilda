@@ -1,0 +1,284 @@
+---
+import { Picture } from 'astro:assets';
+import painting from '../../assets/hero/water-lily-pond.jpg';
+import { HERO_POSITION, HERO_ZOOM } from './crop';
+---
+
+<section class="hero" aria-labelledby="hero-title" style={{
+	'--hero-pos': `${(HERO_POSITION.x * 100).toFixed(0)}% ${(HERO_POSITION.y * 100).toFixed(0)}%`,
+	'--hero-zoom': HERO_ZOOM,
+}}>
+	<div class="stage">
+		<div class="painting">
+			<Picture
+				src={painting}
+				alt="Claude Monet, Water Lily Pond, 1900"
+				formats={['avif', 'webp']}
+				widths={[1600, 2400, 3000]}
+				sizes={`${Math.round(HERO_ZOOM * 100)}vw`}
+				loading="eager"
+				fetchpriority="high"
+			/>
+		</div>
+		<canvas class="hero-canvas" aria-hidden="true"></canvas>
+
+		<header class="topbar">
+			<a class="brand" href="/">
+				<span class="monogram" aria-hidden="true">H</span>
+				<span>Hilda<span class="brand-note">an enthusiast of this awesome world</span></span>
+			</a>
+			<nav class="sections" aria-label="Sections">
+				<div>
+					<a href="#"><span>01</span> SCIENCE</a>
+					<a href="#"><span>02</span> MATH</a>
+				</div>
+				<div>
+					<a href="#"><span>03</span> CS</a>
+					<a href="#"><span>04</span> DAILY</a>
+				</div>
+			</nav>
+			<a class="index" href="#">
+				Index
+				<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+					<rect x="0.5" y="0.5" width="15" height="15" />
+					<path d="M8 4v8M4 8h8" />
+				</svg>
+			</a>
+		</header>
+
+		<div class="ticks" aria-hidden="true">
+			<span class="square"></span>
+			{[300, 450, 600].map((top) => (
+				<svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" style={`top: ${top}px`}>
+					<path d="M6 1v10M1 6h10" />
+				</svg>
+			))}
+		</div>
+
+		<h1 class="title" id="hero-title">Hilda</h1>
+	</div>
+</section>
+
+<script>
+	import { renderHero } from './renderer';
+
+	for (const canvas of document.querySelectorAll<HTMLCanvasElement>('canvas.hero-canvas')) {
+		void renderHero(canvas);
+	}
+</script>
+
+<style>
+	.hero {
+		height: 100svh;
+	}
+
+	.hero.hero--scroll {
+		height: 150svh;
+	}
+
+	.stage {
+		position: relative;
+		height: 100svh;
+		overflow: hidden;
+	}
+
+	.hero--scroll > .stage {
+		position: sticky;
+		top: 0;
+	}
+
+	.painting :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: var(--hero-pos);
+		transform: scale(var(--hero-zoom));
+	}
+
+	.painting::before,
+	.painting::after {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		pointer-events: none;
+		z-index: 1;
+	}
+
+	.hero-canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		z-index: 1;
+		pointer-events: none;
+		opacity: 0;
+	}
+
+	.hero-canvas[data-rendering='active'] {
+		opacity: 1;
+		transition: opacity 600ms ease;
+	}
+
+	.hero-canvas[data-rendering='active'][data-debug='crop'] {
+		opacity: 0.5;
+		transition: none;
+	}
+
+	.hero:has(.hero-canvas[data-rendering='active']) .painting::before,
+	.hero:has(.hero-canvas[data-rendering='active']) .painting::after {
+		visibility: hidden;
+		transition: visibility 0s 600ms;
+	}
+
+	.hero:has(.hero-canvas[data-rendering='active'][data-debug='crop']) .painting::before,
+	.hero:has(.hero-canvas[data-rendering='active'][data-debug='crop']) .painting::after {
+		transition: none;
+	}
+
+	.painting::before {
+		top: 0;
+		height: 14%;
+		background: linear-gradient(color-mix(in srgb, var(--ochre-deep) 30%, transparent), transparent);
+	}
+
+	.painting::after {
+		inset-block: 62% 0;
+		background: color-mix(in srgb, var(--ochre-deep) 45%, transparent);
+		backdrop-filter: blur(4px);
+		mask-image: linear-gradient(transparent, #000);
+	}
+
+	.topbar, .ticks, .title {
+		position: absolute;
+		z-index: 2;
+		pointer-events: none;
+	}
+
+	.topbar {
+		inset: 0 0 auto;
+		display: grid;
+		grid-template-columns: minmax(max-content, 1fr) auto 1fr;
+		align-items: center;
+		height: 72px;
+		padding-inline: var(--page-gutter);
+		border-bottom: 1px solid var(--line);
+		font-size: 15px;
+	}
+
+	.topbar a {
+		color: inherit;
+		text-decoration: none;
+		pointer-events: auto;
+	}
+
+	.topbar a:hover {
+		text-decoration: underline;
+	}
+
+	.brand, .index {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.brand {
+		justify-self: start;
+		font-weight: 500;
+		line-height: 1.15;
+	}
+
+	.monogram {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border: 1px solid var(--cream);
+		border-radius: 50%;
+		font-size: 16px;
+	}
+
+	.brand-note {
+		display: block;
+		font-weight: 400;
+		color: var(--muted);
+	}
+
+	.sections {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-self: stretch;
+		font-family: var(--font-mono);
+		font-size: 12px;
+		letter-spacing: 0.08em;
+	}
+
+	.sections div {
+		display: grid;
+		align-content: center;
+		gap: 5px;
+		padding-inline: var(--page-gutter);
+		border-left: 1px solid var(--line);
+	}
+
+	.sections span {
+		color: var(--muted);
+	}
+
+	.index {
+		justify-self: end;
+	}
+
+	.ticks {
+		inset: 0 auto 0 var(--page-gutter);
+		width: 12px;
+	}
+
+	.square, .ticks svg {
+		position: absolute;
+	}
+
+	.square {
+		top: 150px;
+		left: 3px;
+		width: 6px;
+		height: 6px;
+		background: var(--cream);
+	}
+
+	.ticks svg {
+		opacity: 0.7;
+	}
+
+	.title {
+		left: clamp(20px, 4.5vw, 72px);
+		bottom: 0;
+		margin: 0 0 -0.04em;
+		font-size: clamp(6.5rem, 22vw, 26rem);
+		font-weight: 400;
+		line-height: 0.8;
+		letter-spacing: -0.035em;
+	}
+
+	.hero--title-b .title {
+		color: transparent;
+		-webkit-text-stroke: 1.5px rgb(239 230 216 / 0.75);
+		pointer-events: auto;
+	}
+
+	.hero--title-b:has(.hero-canvas[data-debug='title']) .title {
+		color: rgb(255 0 0 / 0.5);
+		-webkit-text-stroke: 0;
+	}
+
+	@media (max-width: 720px) {
+		.topbar {
+			grid-template-columns: 1fr auto;
+		}
+
+		.sections, .brand-note {
+			display: none;
+		}
+	}
+</style>

@@ -1,6 +1,6 @@
 import { drawOrder, heroCamera, maxParallax, type Manifest, type Vec2 } from './camera';
 import { heroCrop, HERO_ZOOM } from './crop';
-import { heroInput } from './input';
+import { heroInput, spring } from './input';
 import { scrollProgress, smoothstep, watchScroll } from './scroll';
 import { finalShader, layerShader, vertexShader } from './shaders';
 
@@ -158,10 +158,11 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		let scrollDirty = liveScroll;
 		let p = fixedScroll ?? 0;
 		let ps = p;
+		let scrollVelocity = 0;
 		let blend = liveScroll ? 0 : Number(!cropOnly);
 		const active = () => visible && !document.hidden && !signal.aborted;
 		const schedule = () => {
-			if (active() && frame === undefined && (getView || dirty || scrollDirty || (liveScroll && (blend < 1 || ps !== p)))) {
+			if (active() && frame === undefined && (getView || dirty || scrollDirty || (liveScroll && (blend < 1 || ps !== p || scrollVelocity !== 0)))) {
 				frame = requestAnimationFrame(draw);
 			}
 		};
@@ -212,8 +213,9 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 				}
 				if (liveScroll) {
 					blend = Math.min(1, blend + elapsed / 1.2);
-					ps += (p - ps) * (1 - Math.exp(-elapsed * 10));
-					if (Math.abs(p - ps) < 0.0001) ps = p;
+					// Underdamped so the gaze glides on briefly after the wheel stops.
+					[ps, scrollVelocity] = spring(ps, scrollVelocity, p, dt, 5.3, 0.66);
+					if (Math.abs(p - ps) < 0.0001 && Math.abs(scrollVelocity) < 0.001) [ps, scrollVelocity] = [p, 0];
 				}
 				const { L, V, K } = heroCamera(currentCrop, getView?.(now, dt, time) ?? fixedView ?? REST, ps, smoothstep(blend), maximum);
 				gl.uniform2f(look, ...L);

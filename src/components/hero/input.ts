@@ -1,6 +1,12 @@
 const TAU = 2 * Math.PI;
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 
+/** Advances a damped spring toward a target and returns the new position and velocity. */
+export function spring(x: number, v: number, target: number, dt: number, omega: number, zeta: number) {
+	v += (omega * omega * (target - x) - 2 * zeta * omega * v) * dt;
+	return [x + v * dt, v] as const;
+}
+
 export function heroInput(signal: AbortSignal) {
 	const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 	let lastMove = performance.now();
@@ -9,6 +15,8 @@ export function heroInput(signal: AbortSignal) {
 	let mouseY = 0;
 	let viewX = 0;
 	let viewY = 0;
+	let velocityX = 0;
+	let velocityY = 0;
 	let idleWeight = 0;
 
 	window.addEventListener('pointermove', (event) => {
@@ -29,9 +37,9 @@ export function heroInput(signal: AbortSignal) {
 		const phase = TAU * time / 23;
 		const targetX = mouseX * (1 - weight) + 0.35 * Math.sin(phase) * weight;
 		const targetY = mouseY * (1 - weight) + 0.35 * Math.sin(1.37 * phase + 1.1) * weight;
-		const smoothing = 1 - Math.exp(-4 * dt);
-		viewX += (targetX - viewX) * smoothing;
-		viewY += (targetY - viewY) * smoothing;
+		// Slightly underdamped so pointer motion carries a little momentum.
+		[viewX, velocityX] = spring(viewX, velocityX, targetX, dt, 4, 0.58);
+		[viewY, velocityY] = spring(viewY, velocityY, targetY, dt, 4, 0.58);
 		return [viewX, viewY] as const;
 	};
 }

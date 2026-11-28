@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -14,6 +15,8 @@ const shots = {
 	'scroll-end': '?scroll=1',
 	layers: '?debug=layers',
 	crop: '?debug=crop',
+	'realscroll-half': '?view=0,0',
+	'realscroll-after': '?view=0,0',
 };
 
 const browser = await chromium.launch();
@@ -24,7 +27,21 @@ try {
 		for (const [name, query] of Object.entries(shots)) {
 			await page.goto(new URL(query, base).href);
 			await page.locator('canvas.hero-canvas[data-rendering="active"]').waitFor();
-			await page.waitForTimeout(800);
+			if (name.startsWith('realscroll-')) {
+				const half = name === 'realscroll-half';
+				const hero = page.locator('section.hero--scroll');
+				await hero.evaluate((section, half) => {
+					const { top, bottom } = section.getBoundingClientRect();
+					const offset = half ? top + (section.offsetHeight - innerHeight) / 2 : bottom;
+					window.scrollTo(0, scrollY + offset);
+				}, half);
+				await page.waitForTimeout(half ? 1500 : 800);
+				const target = half ? hero.locator('.stage') : page.locator('#content');
+				assert.ok(Math.abs(await target.evaluate((element) => element.getBoundingClientRect().top)) <= 1,
+					`${name}: expected the ${half ? 'stage' : 'content'} at the top of the viewport`);
+			} else {
+				await page.waitForTimeout(800);
+			}
 			const path = fileURLToPath(new URL(`${viewport.width}x${viewport.height}-${name}.png`, output));
 			await page.screenshot({ path });
 			console.log(path);

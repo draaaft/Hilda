@@ -21,14 +21,16 @@ export function maxParallax(layers: Layer[], pivotZ: number) {
 }
 
 /** Returns the normalized view and the look offset, look range, and parallax scale in image UV. */
-export function heroCamera([ox, oy, sx, sy]: ReturnType<typeof heroCrop>, V: Vec2, gaze: Vec2, maximum: number) {
+export function heroCamera([ox, oy, sx, sy]: ReturnType<typeof heroCrop>, view: Vec2, p: number, w: number, maximum: number) {
+	const V: Vec2 = [view[0], Math.max(-1, Math.min(1, view[1] + w * 0.25 * (p - 0.5)))];
 	const K: Vec2 = [0.022 * sx / HERO_ZOOM, 0.015 * sy / HERO_ZOOM];
 	function lookLimit(offset: number, scale: number, shift: number) {
 		const center = offset + scale / 2;
 		return Math.max(0, Math.min(center, 1 - center) - scale / (2 * HERO_ZOOM) - Math.abs(shift) * maximum);
 	}
 	const Lmax: Vec2 = [lookLimit(ox, sx, V[0] * K[0]), lookLimit(oy, sy, V[1] * K[1])];
-	const look = (i: 0 | 1) => Math.max(-Lmax[i], Math.min(Lmax[i], gaze[i] + V[i] * Lmax[i] * 0.45));
-	const L: Vec2 = [look(0), look(1)];
+	const gazeY = w * (-0.55 * (1 - p) + 0.85 * p) * Lmax[1];
+	const look = (i: 0 | 1, gaze: number) => Math.max(-Lmax[i], Math.min(Lmax[i], gaze + view[i] * Lmax[i] * 0.45));
+	const L: Vec2 = [look(0, 0), look(1, gazeY)];
 	return { L, V, Lmax, K };
 }

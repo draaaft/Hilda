@@ -1,6 +1,7 @@
 import { drawOrder, heroCamera, maxParallax, type Manifest, type Vec2 } from './camera';
 import { heroCrop, HERO_ZOOM } from './crop';
 import { heroInput } from './input';
+import { scrollProgress, smoothstep, watchScroll } from './scroll';
 import { finalShader, layerShader, vertexShader } from './shaders';
 
 const LAYERS_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/hero/layers`;
@@ -79,13 +80,12 @@ function debugView(params: URLSearchParams, cropOnly: boolean): Vec2 | undefined
 		const clamp = (part: string) => Math.max(-1, Math.min(1, Number(part)));
 		return [clamp(parts[0]), clamp(parts[1])];
 	}
-	// Fixed scroll captures stay at rest until N3 maps progress to gaze.
-	const scroll = params.get('scroll')?.trim();
-	if (scroll && Number.isFinite(Number(scroll))) return REST;
 }
 
 export async function renderHero(canvas: HTMLCanvasElement) {
-	if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	const section = canvas.closest<HTMLElement>('section.hero');
+	if (!section || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	const hero = section;
 
 	const events = new AbortController();
 	const { signal } = events;
@@ -100,6 +100,7 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		if (frame !== undefined) cancelAnimationFrame(frame);
 		delete canvas.dataset.rendering;
 		delete canvas.dataset.debug;
+		hero.classList.remove('hero--scroll');
 		console.warn('Hero is using the static painting:', reason);
 	}
 
@@ -111,7 +112,10 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		const params = new URLSearchParams(location.search);
 		const debug = params.get('debug');
 		const cropOnly = debug === 'crop';
-		const fixedView = debugView(params, cropOnly);
+		const scroll = params.get('scroll')?.trim();
+		const fixedScroll = scroll && Number.isFinite(Number(scroll)) ? Math.max(0, Math.min(1, Number(scroll))) : undefined;
+		const fixedView = debugView(params, cropOnly) ?? (fixedScroll === undefined ? undefined : REST);
+		const liveScroll = !cropOnly && fixedScroll === undefined;
 		const { image, pivotZ, layers } = await loadManifest(signal);
 		const images = await Promise.all(layers.map((layer) => decodeLayer(layer.file)));
 		if (signal.aborted) return;
@@ -151,9 +155,15 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		let dirty = true;
 		let last: number | undefined;
 		let time = 0;
+		let scrollDirty = liveScroll;
+		let p = fixedScroll ?? 0;
+		let ps = p;
+		let blend = liveScroll ? 0 : Number(!cropOnly);
 		const active = () => visible && !document.hidden && !signal.aborted;
 		const schedule = () => {
-			if (active() && frame === undefined && (getView || dirty)) frame = requestAnimationFrame(draw);
+			if (active() && frame === undefined && (getView || dirty || scrollDirty || (liveScroll && (blend < 1 || ps !== p)))) {
+				frame = requestAnimationFrame(draw);
+			}
 		};
 		const sync = () => {
 			if (!active()) {
@@ -192,10 +202,20 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 					gl.uniform4f(crop, ...currentCrop);
 					dirty = false;
 				}
-				const dt = last === undefined ? 0 : Math.min((now - last) / 1000, 0.05);
+				const elapsed = last === undefined ? 0 : (now - last) / 1000;
+				const dt = Math.min(elapsed, 0.05);
 				last = now;
 				time += dt;
-				const { L, V, K } = heroCamera(currentCrop, getView?.(now, dt, time) ?? fixedView ?? REST, REST, maximum);
+				if (scrollDirty) {
+					p = scrollProgress(hero);
+					scrollDirty = false;
+				}
+				if (liveScroll) {
+					blend = Math.min(1, blend + elapsed / 1.2);
+					ps += (p - ps) * (1 - Math.exp(-elapsed * 10));
+					if (Math.abs(p - ps) < 0.0001) ps = p;
+				}
+				const { L, V, K } = heroCamera(currentCrop, getView?.(now, dt, time) ?? fixedView ?? REST, ps, smoothstep(blend), maximum);
 				gl.uniform2f(look, ...L);
 				gl.uniform2f(shift, V[0] * K[0], V[1] * K[1]);
 
@@ -226,8 +246,11 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 				if (!canvas.dataset.rendering) {
 					if (debug === 'crop' || debug === 'layers') canvas.dataset.debug = debug;
 					canvas.dataset.rendering = 'active';
+					hero.classList.add('hero--scroll');
+					scrollDirty = liveScroll;
 				}
 				schedule();
+				if (frame === undefined) last = undefined;
 			} catch (error) {
 				fallback(error);
 			}
@@ -239,8 +262,12 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 			visible = entry.intersectionRatio >= 0.001;
 			sync();
 		}, { threshold: 0.001 });
-		intersectionObserver.observe(canvas);
+		intersectionObserver.observe(hero);
 		window.addEventListener('resize', invalidate, { signal });
+		if (liveScroll) watchScroll(() => {
+			scrollDirty = true;
+			schedule();
+		}, signal);
 		document.addEventListener('visibilitychange', sync, { signal });
 	} catch (error) {
 		fallback(error);

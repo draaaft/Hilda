@@ -8,53 +8,55 @@ import { HERO_POSITION, HERO_ZOOM } from './crop';
 	'--hero-pos': `${(HERO_POSITION.x * 100).toFixed(0)}% ${(HERO_POSITION.y * 100).toFixed(0)}%`,
 	'--hero-zoom': HERO_ZOOM,
 }}>
-	<div class="painting">
-		<Picture
-			src={painting}
-			alt="Claude Monet, Water Lily Pond, 1900"
-			formats={['avif', 'webp']}
-			widths={[1600, 2400, 3000]}
-			sizes={`${Math.round(HERO_ZOOM * 100)}vw`}
-			loading="eager"
-			fetchpriority="high"
-		/>
+	<div class="stage">
+		<div class="painting">
+			<Picture
+				src={painting}
+				alt="Claude Monet, Water Lily Pond, 1900"
+				formats={['avif', 'webp']}
+				widths={[1600, 2400, 3000]}
+				sizes={`${Math.round(HERO_ZOOM * 100)}vw`}
+				loading="eager"
+				fetchpriority="high"
+			/>
+		</div>
+		<canvas class="hero-canvas" aria-hidden="true"></canvas>
+
+		<header class="topbar">
+			<a class="brand" href="/">
+				<span class="monogram" aria-hidden="true">H</span>
+				<span>Hilda<span class="brand-note">an enthusiast of this awesome world</span></span>
+			</a>
+			<nav class="sections" aria-label="Sections">
+				<div>
+					<a href="#"><span>01</span> SCIENCE</a>
+					<a href="#"><span>02</span> MATH</a>
+				</div>
+				<div>
+					<a href="#"><span>03</span> CS</a>
+					<a href="#"><span>04</span> DAILY</a>
+				</div>
+			</nav>
+			<a class="index" href="#">
+				Index
+				<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+					<rect x="0.5" y="0.5" width="15" height="15" />
+					<path d="M8 4v8M4 8h8" />
+				</svg>
+			</a>
+		</header>
+
+		<div class="ticks" aria-hidden="true">
+			<span class="square"></span>
+			{[300, 450, 600].map((top) => (
+				<svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" style={`top: ${top}px`}>
+					<path d="M6 1v10M1 6h10" />
+				</svg>
+			))}
+		</div>
+
+		<h1 class="title" id="hero-title">Hilda</h1>
 	</div>
-	<canvas class="hero-canvas" aria-hidden="true"></canvas>
-
-	<header class="topbar">
-		<a class="brand" href="/">
-			<span class="monogram" aria-hidden="true">H</span>
-			<span>Hilda<span class="brand-note">an enthusiast of this awesome world</span></span>
-		</a>
-		<nav class="sections" aria-label="Sections">
-			<div>
-				<a href="#"><span>01</span> SCIENCE</a>
-				<a href="#"><span>02</span> MATH</a>
-			</div>
-			<div>
-				<a href="#"><span>03</span> CS</a>
-				<a href="#"><span>04</span> DAILY</a>
-			</div>
-		</nav>
-		<a class="index" href="#">
-			Index
-			<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
-				<rect x="0.5" y="0.5" width="15" height="15" />
-				<path d="M8 4v8M4 8h8" />
-			</svg>
-		</a>
-	</header>
-
-	<div class="ticks" aria-hidden="true">
-		<span class="square"></span>
-		{[300, 450, 600].map((top) => (
-			<svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" style={`top: ${top}px`}>
-				<path d="M6 1v10M1 6h10" />
-			</svg>
-		))}
-	</div>
-
-	<h1 class="title" id="hero-title">Hilda</h1>
 </section>
 
 <script>
@@ -67,9 +69,22 @@ import { HERO_POSITION, HERO_ZOOM } from './crop';
 
 <style>
 	.hero {
+		height: 100svh;
+	}
+
+	.hero.hero--scroll {
+		height: 150svh;
+	}
+
+	.stage {
 		position: relative;
 		height: 100svh;
 		overflow: hidden;
+	}
+
+	.hero--scroll > .stage {
+		position: sticky;
+		top: 0;
 	}
 
 	.painting :global(img) {

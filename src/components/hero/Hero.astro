@@ -261,6 +261,17 @@ import { HERO_POSITION, HERO_ZOOM } from './crop';
 		letter-spacing: -0.035em;
 	}
 
+	.hero--title-b .title {
+		color: transparent;
+		-webkit-text-stroke: 1px rgb(239 230 216 / 0.35);
+		pointer-events: auto;
+	}
+
+	.hero--title-b:has(.hero-canvas[data-debug='title']) .title {
+		color: rgb(255 0 0 / 0.5);
+		-webkit-text-stroke: 0;
+	}
+
 	@media (max-width: 720px) {
 		.topbar {
 			grid-template-columns: 1fr auto;

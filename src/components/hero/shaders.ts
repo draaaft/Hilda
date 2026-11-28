@@ -77,7 +77,9 @@ export const finalShader = `#version 300 es
 precision highp float;
 
 uniform sampler2D uScene;
+uniform sampler2D uTitle;
 uniform bool uReadingLayer;
+uniform bool uTitleWindow;
 in vec2 vUv;
 out vec4 outColor;
 
@@ -85,14 +87,18 @@ const vec3 TINT = vec3(31, 20, 14) / 255.0;
 
 void main() {
   vec3 color = textureLod(uScene, vUv, 0.0).rgb;
+  float title = 0.0;
+  if (uTitleWindow) title = texture(uTitle, vec2(vUv.x, 1.0 - vUv.y)).r;
   if (uReadingLayer) {
     float y = 1.0 - vUv.y;
     float w = smoothstep(0.62, 1.0, y);
+    if (uTitleWindow) w *= 1.0 - title;
     if (w > 0.0) {
       color = mix(color, textureLod(uScene, vUv, 3.0).rgb, w * 0.85);
       color = mix(color, TINT, w * 0.45);
     }
     color = mix(color, TINT, (1.0 - smoothstep(0.0, 0.14, y)) * 0.30);
   }
+  if (uTitleWindow) color *= 1.0 + 0.06 * title;
   outColor = vec4(color, 1.0);
 }`;

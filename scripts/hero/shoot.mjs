@@ -19,6 +19,8 @@ const shots = {
 	'realscroll-after': '?view=0,0&time=0',
 	'water-a': '?view=0,0&scroll=0.7&time=2',
 	'water-b': '?view=0,0&scroll=0.7&time=2.35',
+	'title-b': '?view=0,0&scroll=0&time=0&title=b',
+	'title-debug': '?view=0,0&scroll=0&time=0&title=b&debug=title',
 };
 
 const browser = await chromium.launch();
@@ -29,6 +31,7 @@ try {
 		for (const [name, query] of Object.entries(shots)) {
 			await page.goto(new URL(query, base).href);
 			await page.locator('canvas.hero-canvas[data-rendering="active"]').waitFor();
+			if (name.startsWith('title-')) await page.locator('section.hero--title-b').waitFor();
 			if (name.startsWith('realscroll-')) {
 				const half = name === 'realscroll-half';
 				const hero = page.locator('section.hero--scroll');

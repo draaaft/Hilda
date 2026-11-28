@@ -3,6 +3,7 @@ import { heroCrop, HERO_ZOOM } from './crop';
 import { heroInput, spring } from './input';
 import { scrollProgress, smoothstep, watchScroll } from './scroll';
 import { finalShader, layerShader, vertexShader } from './shaders';
+import { createTitleMask } from './titleMask';
 
 const LAYERS_URL = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/hero/layers`;
 const REST: Vec2 = [0, 0];
@@ -100,7 +101,7 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		if (frame !== undefined) cancelAnimationFrame(frame);
 		delete canvas.dataset.rendering;
 		delete canvas.dataset.debug;
-		hero.classList.remove('hero--scroll');
+		hero.classList.remove('hero--scroll', 'hero--title-b');
 		console.warn('Hero is using the static painting:', reason);
 	}
 
@@ -111,6 +112,7 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		canvas.addEventListener('webglcontextlost', () => fallback('WebGL2 context lost.'), { signal });
 		const params = new URLSearchParams(location.search);
 		const debug = params.get('debug');
+		const title = params.get('title') === 'b' ? hero.querySelector<HTMLHeadingElement>('h1.title') : null;
 		const cropOnly = debug === 'crop';
 		const timeParam = params.get('time')?.trim();
 		const fixedTime = timeParam && Number.isFinite(Number(timeParam)) ? Number(timeParam) : undefined;
@@ -121,6 +123,7 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		const liveScroll = !cropOnly && fixedScroll === undefined;
 		const { image, pivotZ, layers } = await loadManifest(signal);
 		const images = await Promise.all(layers.map((layer) => decodeLayer(layer.file)));
+		const drawTitleMask = title ? await createTitleMask(canvas, title) : undefined;
 		if (signal.aborted) return;
 
 		const layerProgram = createProgram(gl, layerShader);
@@ -140,7 +143,6 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		gl.uniform1f(uniform('uZoom'), HERO_ZOOM);
 		gl.uniform1f(uniform('uPivot'), pivotZ);
 		gl.useProgram(finalProgram);
-		// Both title modes use the default reading layer until N5.
 		gl.uniform1i(gl.getUniformLocation(finalProgram, 'uReadingLayer'), Number(!cropOnly));
 
 		gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -151,6 +153,13 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 			return texture;
 		});
 		const scene = createTexture(gl, gl.LINEAR_MIPMAP_LINEAR);
+		if (drawTitleMask) {
+			gl.uniform1i(gl.getUniformLocation(finalProgram, 'uTitleWindow'), 1);
+			gl.uniform1i(gl.getUniformLocation(finalProgram, 'uTitle'), 1);
+			gl.activeTexture(gl.TEXTURE1);
+			createTexture(gl, gl.LINEAR);
+			gl.activeTexture(gl.TEXTURE0);
+		}
 		const framebuffer = gl.createFramebuffer();
 		if (!framebuffer) throw new Error('Could not allocate a framebuffer.');
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -208,6 +217,12 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 					gl.viewport(0, 0, pixelWidth, pixelHeight);
 					currentCrop = heroCrop(width, height, ...image);
 					gl.uniform4f(crop, ...currentCrop);
+					if (drawTitleMask) {
+						gl.activeTexture(gl.TEXTURE1);
+						gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+						gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, drawTitleMask());
+						gl.activeTexture(gl.TEXTURE0);
+					}
 					dirty = false;
 				}
 				const elapsed = last === undefined ? 0 : (now - last) / 1000;
@@ -256,9 +271,10 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 				gl.drawArrays(gl.TRIANGLES, 0, 3);
 				if (resized && gl.getError() !== gl.NO_ERROR) throw new Error('The scene could not be drawn.');
 				if (!canvas.dataset.rendering) {
-					if (debug === 'crop' || debug === 'layers') canvas.dataset.debug = debug;
+					if (debug === 'crop' || debug === 'layers' || (debug === 'title' && drawTitleMask)) canvas.dataset.debug = debug;
 					canvas.dataset.rendering = 'active';
 					hero.classList.add('hero--scroll');
+					if (drawTitleMask) hero.classList.add('hero--title-b');
 					scrollDirty = liveScroll;
 				}
 				schedule();

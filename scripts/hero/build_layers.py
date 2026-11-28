@@ -28,10 +28,13 @@ LAMA_SHA = "7ba7aa7ac37a4d41fdbbeba3a2af7ead18058552997e3a3cd1a3b2210c9e6b4c"
 WORK_WIDTH, EXPORT_WIDTH, BUDGET = 1500, 2250, 2_500_000
 STAGES = ("masks", "backfill", "export", "preview")
 VIEWS = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
-CROPS = {"right": (40, 250, "crop_shrub_edge.jpg"), "down": (670, 280, "crop_lily_band.jpg")}
+CROPS = [("right", 40, 250, "crop_shrub_edge.jpg"), ("down", 670, 280, "crop_lily_band.jpg"),
+         *((direction, x, y, f"crop_{area}_{direction}.jpg")
+           for direction in ("left", "right")
+           for area, x, y in (("bridge_shrub", 75, 70), ("far_bank", 840, 170)))]
 PREVIEWS = ("layers_sheet.jpg", "ownership.jpg", "backfill.jpg", "rest_diff.jpg",
-            *(f"parallax_{name}.jpg" for name in VIEWS), "parallax.gif", "parallax_contact.jpg",
-            *(name for _, _, name in CROPS.values()))
+             *(f"parallax_{name}.jpg" for name in VIEWS), "parallax.gif", "parallax_contact.jpg",
+             "alpha_straight_runs.txt", *(name for _, _, _, name in CROPS))
 
 
 def resize(image, width):
@@ -96,36 +99,71 @@ def draw_order(layers):
     ))
 
 
+def layer_indices(layers):
+    return {layer["id"]: i for i, layer in enumerate(layers)}
+
+
+def shore_curve(points, shape):
+    h, w = shape
+    x, y = np.array(points).T
+    cols = (np.arange(w) + 0.5) / w
+    trace = np.interp(cols, x, y)
+    for i in range(len(x) - 1):
+        inside = (cols > x[i]) & (cols < x[i + 1])
+        span = x[i + 1] - x[i]
+        t = (cols[inside] - x[i]) / span
+        left, right = max(0, i - 1), min(len(x) - 1, i + 2)
+        m0 = (y[i + 1] - y[left]) / (x[i + 1] - x[left])
+        m1 = (y[right] - y[i]) / (x[right] - x[i])
+        trace[inside] += t * (1 - t) * ((1 - t) * (span * m0 - y[i + 1] + y[i])
+                                             + t * (y[i + 1] - y[i] - span * m1))
+    return (trace * h).astype(np.float32)[None]
+
+
 def build_masks(painting, layers, reflection_only):
     """Returns raw masks, exclusive ownership, and guided alpha weights."""
     rgb = np.asarray(painting)
     shape = rgb.shape[:2]
     masks = sam_masks(painting, layers)
+    ids = layer_indices(layers)
+    back, front, reflect, lilies, shrub = (ids[key] for key in (
+        "L3a_bank_back", "L3b_bank_front", "L4_reflect", "L5_lilies", "L6_shrub"))
     raw = np.ones((len(layers), *shape), dtype=bool)
     for i, layer in enumerate(layers):
-        if "polygons" in layer:
-            raw[i] = np.logical_or.reduce([fill(p, shape) for p in layer["polygons"]])
         if "prompts" in layer:
-            raw[i] &= masks[layer["id"]]
+            raw[i] = masks[layer["id"]]
 
-    h, s, v = cv2.split(cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV))
-    green = ((h >= 40) & (h <= 100) & (v > 0.35 * 255)) | ((v > 0.70 * 255) & (s < 0.35 * 255))
-    water = raw[4] & ~raw[6] & ~fill(reflection_only, shape)
-    # Distant flowers and water gaps must not be picked up by the foreground HSV classifier.
-    water &= ~fill(layers[3]["polygons"][layers[5]["excludeBankPolygon"]], shape)
-    y = (np.arange(shape[0], dtype=np.float32)[:, None] + 0.5) / shape[0]
-    water &= y >= layers[5]["plane"]["y0"]
+    yy, xx = np.ogrid[:shape[0], :shape[1]]
+    cuts = {i: yy + 0.5 - shore_curve(layers[i]["waterline"], shape)
+            for i in (back, front, reflect)}
+    top = shore_curve(layers[back]["shoreTop"], shape)
+    shore = (yy >= top) & (xx >= 0.26 * shape[1]) & (xx <= 0.777 * shape[1])
+    back_grass = raw[back].copy()
+    raw[back] = (back_grass | shore) & (cuts[back] <= 0)
+    # Connect the clump to the traced base without making the prompt box an alpha edge.
+    front_bottom = shape[0] - np.argmax(raw[front][::-1], axis=0)
+    front_base = raw[front].any(axis=0) & (front_bottom >= yy - 24)
+    raw[front] = (raw[front] | (front_base & (yy >= top) & (xx >= 0.753 * shape[1]))) & (cuts[front] <= 0)
+    raw[reflect] = cuts[reflect] >= 0
+
+    hue, s, v = cv2.split(cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV))
+    green = ((hue >= 40) & (hue <= 100) & (v > 0.35 * 255)) | ((v > 0.70 * 255) & (s < 0.35 * 255))
+    water = raw[reflect] & ~raw[shrub] & ~raw[back] & ~raw[front] & ~fill(reflection_only, shape)
+    band = np.logical_or.reduce([fill(p, shape) for p in layers[lilies]["distantBand"]])
+    prompt = cv2.GaussianBlur(band.astype(np.float32), (0, 0), 6)
+    r, g, b = rgb.astype(np.int16).transpose(2, 0, 1)
+    pink = (r > 118) & (r - g > 12 + 24 * (1 - prompt)) & (b - g > 3)
+    # The prompt gradually raises the HSV threshold in the distant band; it never clips the mask.
+    foreground = np.clip((yy / shape[0] - 0.59) / 0.05, 0, 1)
+    green = (green & (v > 255 * (0.65 - foreground * 0.30))) & (foreground > 0)
     kernel = np.ones((3, 3), dtype=np.uint8)
-    opened = cv2.morphologyEx((green & water).astype(np.uint8), cv2.MORPH_OPEN, kernel)
-    raw[5] = cv2.morphologyEx(opened, cv2.MORPH_CLOSE, kernel).astype(bool) & water
+    seed = ((pink & (prompt > 0.15)) | green) & water
+    opened = cv2.morphologyEx(seed.astype(np.uint8), cv2.MORPH_OPEN, kernel)
+    raw[lilies] = cv2.morphologyEx(opened, cv2.MORPH_CLOSE, kernel).astype(bool) & water
 
     owner = np.zeros(shape, dtype=np.uint8)
-    closest = np.zeros(shape, dtype=np.float32)
     for i in draw_order(layers):
-        depth = np.float32(reciprocal_z(layers[i], y))
-        nearer = raw[i] & (depth >= closest)
-        np.copyto(closest, depth, where=nearer)
-        owner[nearer] = i
+        owner[raw[i]] = i
     guide = rgb.astype(np.float32) / 255
     guided = cv2.ximgproc.createGuidedFilter(guide, 4, 0.01 ** 2)
     alpha = [np.full(shape, 255, dtype=np.uint8)]
@@ -138,7 +176,19 @@ def build_masks(painting, layers, reflection_only):
             owned = (owner == i).astype(np.uint8)
             soft = guided.filter(owned.astype(np.float32))
             edge = cv2.dilate(owned, np.ones((5, 5), np.uint8)) != cv2.erode(owned, np.ones((5, 5), np.uint8))
-            alpha.append(as_u8(np.where(edge, soft, owned)))
+            soft = np.where(edge, soft, owned)
+            if i in cuts:
+                taper = np.clip(0.5 + cuts[i] * (1 if i == reflect else -1) / 12, 0, 1)
+                soft = np.minimum(soft, taper)
+                # Provide real color on both sides of a traced transition into water.
+                next_to_cut = (taper > 0) & (taper < 1) & (distance(~owned.astype(bool)) <= 7)
+                soft[next_to_cut] = taper[next_to_cut]
+            if i == back:
+                support = (shore & ~back_grass) & ((xx < 0.268 * shape[1]) | (xx > 0.769 * shape[1]) | (yy < top + 12))
+                taper = np.clip(np.minimum.reduce(np.broadcast_arrays(
+                    (xx - 0.26 * shape[1]) / 12, (0.777 * shape[1] - xx) / 12, (yy - top) / 12)), 0, 1)
+                soft[support] *= taper[support]
+            alpha.append(as_u8(soft))
     return dict(raw=raw, owner=owner, alpha=np.array(alpha))
 
 
@@ -174,6 +224,78 @@ def distance(mask):
     return cv2.distanceTransform(mask.astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
 
 
+def extend_bridge(rgb, visible, shrub, band):
+    """Clones an arch-aligned strip behind the shrub and tapers its hidden end."""
+    h, w = visible.shape
+    scale = w / 1500
+    x = np.arange(w, dtype=np.float32)
+    fit_x = np.arange(round(445 * scale), round(620 * scale))
+    columns = visible[:, fit_x]
+    assert columns.any(axis=0).all(), "Bridge donor does not span the fit window"
+    top = columns.argmax(axis=0)
+    bottom = h - columns[::-1].argmax(axis=0) - 1
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    contrast = abs(cv2.Sobel(cv2.GaussianBlur(gray, (0, 0), 2), -1, 0, 1))
+    landmarks = [top]
+    # The review marks seed the two rails and both deck edges; fit against nearby paint gradients.
+    for at_410, slope in ((454, -0.29), (486, -0.26), (557, -0.23), (590, -0.26)):
+        expected = at_410 * scale + slope * (fit_x - 410 * scale)
+        offsets = np.arange(-9, 10)[:, None]
+        rows = np.rint(expected).astype(int) + offsets
+        score = contrast[rows, fit_x] * np.exp(-0.5 * (offsets / 5) ** 2)
+        score *= visible[rows, fit_x]
+        landmarks.append(np.where(score.max(axis=0) > 0, rows[score.argmax(axis=0), np.arange(len(fit_x))], expected))
+    landmarks.append(bottom)
+    # Fit local curvature once; the offset lanes retain the measured rail/deck spacing.
+    center = (top + bottom) / 2
+    bend = np.polyval(np.polyfit(fit_x, center, 2), x)
+    curves = np.array([bend + np.polyval(np.polyfit(fit_x, row - bend[fit_x], 1), x) for row in landmarks])
+    for i in range(1, len(curves)):
+        curves[i] = np.maximum(curves[i], curves[i - 1] + 2)
+    curves[0] -= 10
+    curves[-1] += 10
+    centerline = (curves[0] + curves[-1]) / 2
+    arc = np.r_[0, np.cumsum(np.hypot(1, np.diff(centerline)))].astype(np.float32)
+    u = np.arange(int(arc[-1]) + 1, dtype=np.float32)
+    strip_x = np.interp(u, arc, x).astype(np.float32)
+    lanes = np.linspace(0, len(curves) - 1, 280, dtype=np.float32)
+    strip_y = np.array([np.interp(lanes, np.arange(len(curves)), curves[:, j]) for j in range(w)]).T
+    strip_y = np.array([np.interp(strip_x, x, row) for row in strip_y], dtype=np.float32)
+    map_x = np.broadcast_to(strip_x, strip_y.shape).copy()
+    strip_alpha = cv2.remap(visible.astype(np.float32), map_x, strip_y, cv2.INTER_LINEAR)
+    strip_rgb = cv2.remap(rgb, map_x, strip_y, cv2.INTER_LINEAR).astype(np.float32)
+
+    lo, hi = (int(arc[round(col * scale)]) for col in (370, 465))
+    solid = cv2.morphologyEx((strip_alpha[:, lo:hi] > 0.8).astype(np.uint8), cv2.MORPH_OPEN,
+                             np.ones((1, 11), np.uint8))
+    start = np.where(solid.any(axis=1), solid.argmax(axis=1) + lo, hi).astype(np.float32)
+    start = cv2.GaussianBlur(start[:, None], (1, 15), 3)
+    delta = start - u[None, :]
+    rng = np.random.default_rng(12)
+    jitter = np.interp(u, u[::20], rng.uniform(-4, 4, len(u[::20])))
+    donor = start + np.abs(delta) * 0.55 + jitter
+    vv = np.broadcast_to(np.arange(len(lanes), dtype=np.float32)[:, None], strip_y.shape).copy()
+    clone = cv2.remap(strip_rgb, donor.astype(np.float32), vv, cv2.INTER_LINEAR)
+    clone_alpha = cv2.remap(strip_alpha, donor.astype(np.float32), vv, cv2.INTER_LINEAR)
+    # A second, offset donor dissolves the reflection point without moving ink across the lanes.
+    blend = np.clip((np.abs(delta) - 5) / 12, 0, 1)[..., None]
+    second = cv2.remap(strip_rgb, (donor + 16).astype(np.float32), vv, cv2.INTER_LINEAR)
+    clone = clone * (1 - blend) + second * blend
+    clone_alpha *= np.clip((band - delta) / 12, 0, 1) * np.clip((delta + 35) / 12, 0, 1)
+    window = slice(round(260 * scale), round(480 * scale))
+    rows = np.arange(h)
+    map_v = np.array([np.interp(rows, curves[:, j], np.linspace(0, len(lanes) - 1, len(curves)),
+                               left=-2, right=-2) for j in range(*window.indices(w))], dtype=np.float32).T
+    map_u = np.broadcast_to(arc[window], map_v.shape).copy()
+    result = rgb.copy()
+    alpha = np.zeros(visible.shape, np.float32)
+    alpha[:, window] = cv2.remap(clone_alpha, map_u, map_v, cv2.INTER_LINEAR) * shrub[:, window]
+    result[:, window] = cv2.remap(clone, map_u, map_v, cv2.INTER_LINEAR).astype(np.uint8)
+    assert np.count_nonzero(alpha > 0.5) > band * 8 and not alpha[~shrub].any()
+    assert not alpha[:, (window.start, window.stop - 1)].any(), "Bridge strip hits its working window"
+    return result, alpha
+
+
 def tile_starts(length, tile, overlap):
     last = max(0, length - tile)
     return [*range(0, last, tile - overlap), last]
@@ -186,19 +308,30 @@ def backfill(painting, layers, masks):
     h, w = rgb.shape[:2]
     raw, owner = masks["raw"], masks["owner"]
     result = np.repeat(rgb[None], len(layers), axis=0)
-    filled = np.zeros_like(raw)
-    y = (np.arange(h, dtype=np.float32)[:, None] + 0.5) / h
-    depths = np.array([reciprocal_z(layer, y) + np.zeros_like(y) for layer in layers])
-    owner_depth = np.take_along_axis(depths, owner[None], axis=0)[0]
+    filled = np.zeros(raw.shape, dtype=np.uint8)
+    ids = layer_indices(layers)
+    bridge, back, front, reflect, lilies, shrub = (ids[key] for key in (
+        "L2_bridge", "L3a_bank_back", "L3b_bank_front", "L4_reflect", "L5_lilies", "L6_shrub"))
     rank = np.argsort(draw_order(layers))
     tile, overlap = 1024, 128
     band = round(0.06 * w)
     for i, layer in enumerate(layers[:-1]):
-        hidden = (rank[owner] > rank[i]) & (owner_depth > depths[i])
-        edge = distance(hidden)
-        target = hidden if i == 0 else hidden & (edge <= band) & (distance(~raw[i]) <= band)
-        if i == 4:
-            target |= raw[i] & (owner == 5)
+        if i == bridge:
+            result[i], alpha = extend_bridge(rgb, owner == i, owner == shrub, band)
+            filled[i] = as_u8(alpha)
+            print(f"  {layer['id']}: {(filled[i] > 0).sum():,} arch-extension pixels", flush=True)
+            continue
+        hidden = rank[owner] > rank[i]
+        feather = np.ones((h, w), np.float32) if i == 0 else np.clip(
+            (band - np.maximum(distance(hidden), distance(~raw[i]))) / 12, 0, 1)
+        if i == reflect:
+            feather[np.isin(owner, (back, front, lilies))] = 1
+        if i == back:
+            # Fade away from the shadow junction rather than following an extrapolated waterline.
+            yy, xx = np.ogrid[:h, :w]
+            junction = np.hypot(xx - 0.761 * w, yy - 0.48 * h)
+            feather = np.where(owner == front, feather * np.clip((band - junction) / 12, 0, 1), feather)
+        target = hidden & (feather > 0)
         if not target.any():
             continue
         # Keep nearby painting context for local fills without copying the occluder's edges.
@@ -224,8 +357,15 @@ def backfill(painting, layers, masks):
                 weight[window] += blend
                 del estimate
         assert np.all(weight[target] > 0), "Some backfill pixels were not covered by LaMa tiles"
-        result[i, target] = as_u8(total[target] / weight[target, None])
-        filled[i] = target
+        estimate = total[target] / weight[target, None]
+        if i == back:
+            # Tint the revealed continuation toward the painted shadow at the clump junction.
+            yy, xx = np.where(target)
+            shade = np.exp(-0.5 * (((xx / w - 0.765) / 0.027) ** 2 + ((yy / h - 0.477) / 0.028) ** 2))
+            shade *= owner[target] == front
+            estimate = estimate * (1 - 0.50 * shade[:, None]) + np.array([0.13, 0.16, 0.13]) * 0.50 * shade[:, None]
+        result[i, target] = as_u8(estimate)
+        filled[i, target] = as_u8(feather[target])
     del inpaint
     gc.collect()
     import torch
@@ -244,9 +384,9 @@ def export(source, layers, pivot, masks, fills):
     textures = []
     for i in draw_order(layers):
         layer = layers[i]
-        alpha = np.maximum(masks["alpha"][i], fills["filled"][i].astype(np.uint8) * 255)
+        alpha = np.maximum(masks["alpha"][i], fills["filled"][i])
         alpha = cv2.resize(alpha, (w, h), interpolation=cv2.INTER_LINEAR)
-        target = fills["filled"][i].astype(np.float32)
+        target = (fills["filled"][i] > 0).astype(np.float32)
         keep = 1 - cv2.resize(target, (w, h), interpolation=cv2.INTER_LINEAR)
         composite = np.empty((h, w, 4), dtype=np.uint8)
         composite[..., 3] = alpha
@@ -274,6 +414,7 @@ def export(source, layers, pivot, masks, fills):
         raise RuntimeError("Layer textures exceed the budget at the lowest export quality")
     path = PUBLIC / "manifest.json"
     path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (PUBLIC / "L3_bank.webp").unlink(missing_ok=True)
     print(f"  WebP quality {quality}; {total + path.stat().st_size:,} bytes with manifest", flush=True)
 
 
@@ -352,29 +493,64 @@ def render_rows(origin, shift, view, layers, pivot, textures):
     return out[..., :3]
 
 
-def preview(source, painting, masks, fills):
+def straight_runs(alpha):
+    """Finds straight 50% alpha contour segments within 0.8 working pixels of a line."""
+    contours, _ = cv2.findContours((alpha >= 128).astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    h, w = alpha.shape
+    for contour in contours:
+        if cv2.arcLength(contour, True) <= 80:
+            continue
+        points = cv2.approxPolyDP(contour, 0.8, True).reshape(-1, 2)
+        segments = zip(points, np.roll(points, -1, axis=0))
+        for a, b in segments if len(points) != 2 else [(points[0], points[1])]:
+            length = float(np.linalg.norm(b - a))
+            if length > 40:
+                border = (a[0] == b[0] and a[0] in (0, w - 1)) or (a[1] == b[1] and a[1] in (0, h - 1))
+                yield length, tuple(map(int, a)), tuple(map(int, b)), "image edge" if border else "interior"
+
+
+def preview(source, painting, layers, masks, fills):
     """Writes diagnostic overlays, extreme camera views, and an orbit GIF."""
     DEBUG.mkdir(parents=True, exist_ok=True)
     manifest = json.loads((PUBLIC / "manifest.json").read_text(encoding="utf-8"))
     swatches = np.array([(125, 135, 160), (75, 190, 90), (244, 196, 55), (240, 116, 110),
-                         (67, 160, 245), (75, 235, 213), (190, 103, 223)])
+                          (244, 156, 95), (67, 160, 245), (75, 235, 213), (190, 103, 223)])
     rgb = np.asarray(painting)
     shrub_layer = next(layer for layer in manifest["layers"] if layer["id"] == "L6_shrub")
     with Image.open(PUBLIC / shrub_layer["file"]) as image:
         shrub = np.asarray(image.convert("RGBA").getchannel("A"))
     export_height = round(EXPORT_WIDTH * rgb.shape[0] / rgb.shape[1])
     sw, sh = (round(uv * size) for uv, size in zip(shrub_layer["bbox"], (EXPORT_WIDTH, export_height)))
-    interior = cv2.erode((masks["owner"] == 6).astype(np.uint8), np.ones((7, 7), np.uint8))
+    shrub_index = layer_indices(layers)["L6_shrub"]
+    interior = cv2.erode((masks["owner"] == shrub_index).astype(np.uint8), np.ones((7, 7), np.uint8))
     interior = cv2.resize(interior, (EXPORT_WIDTH, export_height),
                           interpolation=cv2.INTER_NEAREST)[sh:sh + shrub.shape[0], sw:sw + shrub.shape[1]]
     if not interior.any() or np.any(shrub[interior != 0] != 255):
         raise ValueError("Shrub interior is not opaque")
 
+    test = np.zeros((100, 100), np.uint8)
+    test[10:20, 11:53] = 255
+    assert any(length == 41 for length, *_ in straight_runs(test))
+    test[:, 52] = 0
+    assert not list(straight_runs(test))
+    lines = ["50% alpha contour: straight runs > 40 px at 1500w (endpoints in working coordinates)."]
+    for i, layer in enumerate(layers):
+        alpha = np.maximum(masks["alpha"][i], fills["filled"][i])
+        runs = sorted(straight_runs(alpha), reverse=True)
+        if layer["id"] in ("L2_bridge", "L6_shrub"):
+            assert not any(abs(a[0] - b[0]) <= 2 and 340 <= a[0] <= 490 and 370 <= a[1] <= 720
+                           for _, a, b, _ in runs), f"{layer['id']}: vertical cut at the shrub/bridge junction"
+        count = sum(kind == "interior" for _, _, _, kind in runs)
+        summary = f"{layer['id']}: {count} interior, {len(runs) - count} image edge"
+        print(f"  {summary}", flush=True)
+        lines.extend([summary, *(f"  {length:.1f}px {a} to {b}: {kind}" for length, a, b, kind in runs)])
+    (DEBUG / "alpha_straight_runs.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
     def save(name, values):
         Image.fromarray(as_u8(values)).save(DEBUG / name, quality=93)
 
     save("ownership.jpg", (rgb * 0.5 + swatches[masks["owner"]] * 0.5) / 255)
-    weight = 0.4 * fills["filled"].any(axis=0)[..., None]
+    weight = 0.4 * fills["filled"].max(axis=0)[..., None] / 255
     save("backfill.jpg", (rgb * (1 - weight) + np.array([255, 0, 255]) * weight) / 255)
 
     textures = []
@@ -407,9 +583,9 @@ def preview(source, painting, masks, fills):
     for name, view in VIEWS.items():
         frame, _ = render(size, view, manifest, textures)
         save(f"parallax_{name}.jpg", frame)
-        if name in CROPS:
-            x, y, file = CROPS[name]
-            save(file, frame[y:y + 400, x:x + 600])
+        for direction, x, y, file in CROPS:
+            if direction == name:
+                save(file, frame[y:y + 400, x:x + 600])
     frames = []
     for angle in np.arange(24) * (2 * np.pi / 24):
         frame, _ = render(size, (np.cos(angle), np.sin(angle)), manifest, textures)
@@ -438,6 +614,14 @@ def main():
     definitions = HERE / "layers.json"
     config = json.loads(definitions.read_text(encoding="utf-8"))
     layers, pivot = config["layers"], config["pivotZ"]
+    plane = next(layer for layer in layers if "plane" in layer)
+    for layer in layers:
+        if "contactY" in layer:
+            y = layer["contactY"]
+            plane_z = 1 / reciprocal_z(plane, y)
+            layer.setdefault("z", round(plane_z, 6))
+            print(f"{layer['id']} contact y={y:.3f}: z={layer['z']:.6f}, plane z={plane_z:.6f}, "
+                  f"delta z={layer['z'] - plane_z:+.6f}", flush=True)
     with Image.open(SOURCE) as original:
         source = original.convert("RGB")
     painting = resize(source, WORK_WIDTH)
@@ -475,7 +659,7 @@ def main():
         elif stage == "export":
             export(source, layers, pivot, data["masks"], data["backfill"])
         else:
-            preview(source, painting, data["masks"], data["backfill"])
+            preview(source, painting, layers, data["masks"], data["backfill"])
         if stage in data:
             np.savez_compressed(cache, **data[stage])
         stamp.write_text(revision, encoding="utf-8")

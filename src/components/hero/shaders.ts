@@ -94,8 +94,8 @@ void main() {
     float w = smoothstep(0.62, 1.0, y);
     if (uTitleWindow) w *= 1.0 - title;
     if (w > 0.0) {
-      color = mix(color, textureLod(uScene, vUv, 3.0).rgb, w * 0.85);
-      color = mix(color, TINT, w * 0.45);
+      color = mix(color, textureLod(uScene, vUv, 3.0).rgb, w * (uTitleWindow ? 0.35 : 0.85));
+      color = mix(color, TINT, w * (uTitleWindow ? 0.18 : 0.45));
     }
     color = mix(color, TINT, (1.0 - smoothstep(0.0, 0.14, y)) * 0.30);
   }

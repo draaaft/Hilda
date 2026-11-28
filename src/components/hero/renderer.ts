@@ -112,7 +112,7 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		canvas.addEventListener('webglcontextlost', () => fallback('WebGL2 context lost.'), { signal });
 		const params = new URLSearchParams(location.search);
 		const debug = params.get('debug');
-		const title = params.get('title') === 'b' ? hero.querySelector<HTMLHeadingElement>('h1.title') : null;
+		const title = params.get('title') !== 'a' ? hero.querySelector<HTMLHeadingElement>('h1.title') : null;
 		const cropOnly = debug === 'crop';
 		const timeParam = params.get('time')?.trim();
 		const fixedTime = timeParam && Number.isFinite(Number(timeParam)) ? Number(timeParam) : undefined;

@@ -112,6 +112,9 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		const params = new URLSearchParams(location.search);
 		const debug = params.get('debug');
 		const cropOnly = debug === 'crop';
+		const timeParam = params.get('time')?.trim();
+		const fixedTime = timeParam && Number.isFinite(Number(timeParam)) ? Number(timeParam) : undefined;
+		const liveWater = !cropOnly && fixedTime === undefined;
 		const scroll = params.get('scroll')?.trim();
 		const fixedScroll = scroll && Number.isFinite(Number(scroll)) ? Math.max(0, Math.min(1, Number(scroll))) : undefined;
 		const fixedView = debugView(params, cropOnly) ?? (fixedScroll === undefined ? undefined : REST);
@@ -130,6 +133,9 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		const invZ = uniform('uInvZ');
 		const plane = uniform('uPlane');
 		const tint = uniform('uTint');
+		const waterTime = uniform('uTime');
+		const water = uniform('uWater');
+		const kind = uniform('uKind');
 		gl.useProgram(layerProgram);
 		gl.uniform1f(uniform('uZoom'), HERO_ZOOM);
 		gl.uniform1f(uniform('uPivot'), pivotZ);
@@ -162,7 +168,8 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 		let blend = liveScroll ? 0 : Number(!cropOnly);
 		const active = () => visible && !document.hidden && !signal.aborted;
 		const schedule = () => {
-			if (active() && frame === undefined && (getView || dirty || scrollDirty || (liveScroll && (blend < 1 || ps !== p || scrollVelocity !== 0)))) {
+			if (active() && frame === undefined && (liveWater || getView || dirty || scrollDirty
+				|| (liveScroll && (blend < 1 || ps !== p || scrollVelocity !== 0)))) {
 				frame = requestAnimationFrame(draw);
 			}
 		};
@@ -220,6 +227,8 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 				const { L, V, K } = heroCamera(currentCrop, getView?.(now, dt, time) ?? fixedView ?? REST, ps, smoothstep(blend), maximum);
 				gl.uniform2f(look, ...L);
 				gl.uniform2f(shift, V[0] * K[0], V[1] * K[1]);
+				gl.uniform1f(waterTime, fixedTime ?? time);
+				gl.uniform1f(water, cropOnly ? 0 : liveWater ? smoothstep(Math.min(1, time / 1.5)) : 1);
 
 				gl.disable(gl.BLEND);
 				layers.forEach((layer, i) => {
@@ -227,6 +236,7 @@ export async function renderHero(canvas: HTMLCanvasElement) {
 					gl.bindTexture(gl.TEXTURE_2D, textures[i]);
 					gl.uniform4f(bounds, ...layer.bbox);
 					gl.uniform1f(invZ, 'z' in layer ? 1 / layer.z : 0);
+					gl.uniform1i(kind, layer.id === 'L4_reflect' ? 1 : layer.id === 'L5_lilies' ? 2 : 0);
 					if ('plane' in layer) {
 						const { y0, y1, z0, z1 } = layer.plane;
 						gl.uniform4f(plane, y0, y1, 1 / z0, 1 / z1);

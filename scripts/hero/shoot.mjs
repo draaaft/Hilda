@@ -6,17 +6,19 @@ import { chromium } from 'playwright';
 const base = process.argv[2] ?? 'http://localhost:4321/';
 const output = new URL('./debug/shots/', import.meta.url);
 const shots = {
-	default: '',
-	left: '?view=-1,0',
-	right: '?view=1,0',
-	up: '?view=0,-1',
-	down: '?view=0,1',
-	'scroll-half': '?scroll=0.5',
-	'scroll-end': '?scroll=1',
-	layers: '?debug=layers',
-	crop: '?debug=crop',
-	'realscroll-half': '?view=0,0',
-	'realscroll-after': '?view=0,0',
+	default: '?view=0,0&scroll=0&time=0',
+	left: '?view=-1,0&scroll=0&time=0',
+	right: '?view=1,0&scroll=0&time=0',
+	up: '?view=0,-1&scroll=0&time=0',
+	down: '?view=0,1&scroll=0&time=0',
+	'scroll-half': '?scroll=0.5&time=0',
+	'scroll-end': '?scroll=1&time=0',
+	layers: '?debug=layers&view=0,0&scroll=0&time=0',
+	crop: '?debug=crop&time=0',
+	'realscroll-half': '?view=0,0&time=0',
+	'realscroll-after': '?view=0,0&time=0',
+	'water-a': '?view=0,0&scroll=0.7&time=2',
+	'water-b': '?view=0,0&scroll=0.7&time=2.35',
 };
 
 const browser = await chromium.launch();

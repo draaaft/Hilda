@@ -21,9 +21,20 @@ uniform vec4 uBounds;
 uniform float uInvZ;
 uniform vec4 uPlane; // y0, y1, 1/z0, 1/z1
 uniform vec4 uTint;
+uniform float uTime;
+uniform float uWater;
+uniform int uKind; // 0 = rigid, 1 = reflection, 2 = lilies
 
 in vec2 vUv;
 out vec4 outColor;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x),
+             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
 
 void main() {
   vec2 s = vec2(vUv.x, 1.0 - vUv.y);
@@ -39,8 +50,25 @@ void main() {
     }
   }
 
-  vec2 local = (uv - uBounds.xy) / (uBounds.zw - uBounds.xy);
+  bool water = uKind != 0 && uWater > 0.0;
+  vec2 offset = vec2(0.0);
+  if (water && uKind == 1) {
+    float t = clamp((uv.y - 0.50) / 0.50, 0.0, 1.0);
+    float freq = mix(260.0, 70.0, t);
+    float phase = uv.y * freq + uTime * 1.3
+                + noise(vec2(uv.x * 3.0, uv.y * 25.0) + uTime * 0.08) * 4.0;
+    offset.x = 0.0016 * mix(0.5, 1.0, t) * sin(phase) * smoothstep(0.50, 0.53, uv.y);
+  } else if (water && uKind == 2) {
+    float k = uv.y * 6.0;
+    offset = 0.0005 * vec2(sin(uTime * 0.55 + k * 1.7 + 0.3),
+                           0.6 * sin(uTime * 0.41 + k * 2.3 + 1.9));
+  }
+
+  vec2 displaced = uv + offset * uWater;
+  vec2 size = uBounds.zw - uBounds.xy;
+  vec2 local = (uv - uBounds.xy) / size;
   if (any(lessThan(local, vec2(0))) || any(greaterThan(local, vec2(1)))) discard;
+  if (water) local = (clamp(displaced, uBounds.xy, uBounds.zw) - uBounds.xy) / size;
   vec4 color = textureLod(uLayer, local, 0.0);
   outColor = vec4(mix(color.rgb, uTint.rgb * color.a, uTint.a), color.a);
 }`;

@@ -8,7 +8,7 @@ const { pageName } = Astro.props;
 
 <header class="topbar">
 	<a class="brand" href="/">
-		<span class="monogram" aria-hidden="true">H</span>
+		<span class="monogram" aria-hidden="true">ħ</span>
 		<span>Hilda<span class="brand-note">an enthusiast of this awesome world</span></span>
 	</a>
 	<nav class="sections" aria-label="栏目" lang="zh-CN">
@@ -20,13 +20,6 @@ const { pageName } = Astro.props;
 		<div><span>页面</span> {pageName}</div>
 		<div><span>区块</span> <b data-current-section></b></div>
 	</div>
-	<a class="index" href="#">
-		Index
-		<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
-			<rect x="0.5" y="0.5" width="15" height="15" />
-			<path d="M8 4v8M4 8h8" />
-		</svg>
-	</a>
 </header>
 
 <script>
@@ -67,7 +60,7 @@ const { pageName } = Astro.props;
 		z-index: 10;
 		pointer-events: none;
 		display: grid;
-		grid-template-columns: minmax(max-content, 1fr) auto 1fr;
+		grid-template-columns: minmax(max-content, 1fr) auto;
 		align-items: center;
 		height: 72px;
 		padding-inline: var(--page-gutter);
@@ -91,7 +84,7 @@ const { pageName } = Astro.props;
 		text-decoration: underline;
 	}
 
-	.brand, .index {
+	.brand {
 		display: inline-flex;
 		align-items: center;
 		gap: 10px;
@@ -99,6 +92,7 @@ const { pageName } = Astro.props;
 
 	.brand {
 		justify-self: start;
+		font-size: 13px;
 		font-weight: 500;
 		line-height: 1.15;
 	}
@@ -106,21 +100,25 @@ const { pageName } = Astro.props;
 	.monogram {
 		display: grid;
 		place-items: center;
-		width: 36px;
-		height: 36px;
+		width: 42px;
+		height: 42px;
 		border: 1px solid var(--cream);
 		border-radius: 50%;
-		font-size: 16px;
+		font-size: 21px;
+		font-style: italic;
+		line-height: 1;
 	}
 
 	.brand-note {
 		display: block;
 		font-weight: 400;
-		color: var(--muted);
 	}
 
 	.sections, .crumbs {
 		align-self: stretch;
+		justify-self: end;
+		/* Lets the last cell run to the window edge so the dividers read as full cells. */
+		margin-right: calc(-1 * var(--page-gutter));
 		font-family: var(--font-mono);
 		font-size: 12px;
 		letter-spacing: 0.08em;
@@ -170,10 +168,6 @@ const { pageName } = Astro.props;
 		font-weight: 400;
 	}
 
-	.index {
-		justify-self: end;
-	}
-
 	@media (max-width: 860px) {
 		.crumbs div {
 			min-width: 0;
@@ -187,12 +181,13 @@ const { pageName } = Astro.props;
 			display: none;
 		}
 
-		.topbar:not(.solid) {
-			grid-template-columns: 1fr auto;
+		.sections {
+			width: auto;
 		}
 
-		.sections {
-			display: none;
+		.sections a {
+			padding-inline: 12px;
+			gap: 0.4em;
 		}
 	}
 

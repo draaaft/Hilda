@@ -1,0 +1,37 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import IndexHero from '../components/IndexHero.astro';
+import CategoryTabs from '../components/CategoryTabs.astro';
+import PostList from '../components/PostList.astro';
+import { columns } from '../data/columns';
+import { placeholderPosts } from '../data/placeholder-posts';
+
+export function getStaticPaths() {
+	return columns.map((column, index) => ({
+		params: { column: column.slug },
+		props: { column, number: index + 1 },
+	}));
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { column, number } = Astro.props;
+const posts = placeholderPosts.filter((post) => post.column === column.slug);
+---
+
+<BaseLayout title={`${column.name} · Hilda`} pageName={column.name}>
+	<main lang="zh-CN">
+		<IndexHero
+			cover={column.cover}
+			tag="栏目"
+			byline={`第 ${String(number).padStart(2, '0')} 栏`}
+			title={column.name}
+			statement={column.description}
+			body="这里将补充栏目收录的主题和内容（占位）。"
+			count={posts.length}
+			updated={posts[0].date}
+		/>
+		<CategoryTabs current={column.slug} />
+		<PostList posts={posts} />
+	</main>
+</BaseLayout>

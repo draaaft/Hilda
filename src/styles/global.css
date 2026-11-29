@@ -19,3 +19,17 @@ body {
 	color: var(--cream);
 	font-family: var(--font-sans);
 }
+
+.wrap {
+	max-width: 1320px;
+	margin: 0 auto;
+	padding-inline: clamp(20px, 5vw, 80px);
+}
+
+.lab {
+	font-family: var(--font-mono);
+	font-size: .68rem;
+	letter-spacing: .06em;
+	line-height: 1.5;
+	text-transform: uppercase;
+}

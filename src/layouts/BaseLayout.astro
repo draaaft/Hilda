@@ -5,6 +5,7 @@ import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/noto-sans-sc';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
 
 interface Props {
 	title: string;
@@ -25,5 +26,6 @@ const { title, pageName = '首页' } = Astro.props;
 	<body>
 		<SiteHeader pageName={pageName} />
 		<slot />
+		<SiteFooter />
 	</body>
 </html>

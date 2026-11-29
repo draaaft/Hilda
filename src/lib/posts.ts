@@ -22,8 +22,8 @@ export async function getArticles() {
 	});
 }
 
-export async function getPosts(): Promise<ListPost[]> {
-	const articles = (await getArticles()).map(({ entry, column, slug, cover }) => ({
+async function getArticleRows(): Promise<ListPost[]> {
+	return (await getArticles()).map(({ entry, column, slug, cover }) => ({
 		slug,
 		title: entry.data.title,
 		column: column.slug,
@@ -32,6 +32,17 @@ export async function getPosts(): Promise<ListPost[]> {
 		href: `/${column.slug}/${encodeURIComponent(slug)}`,
 		cover,
 	}));
+}
+
+export async function getMoreReading(column: ColumnSlug, slug: string) {
+	return (await getArticleRows())
+		.filter((post) => post.column !== column || post.slug !== slug)
+		.sort((a, b) => Number(b.column === column) - Number(a.column === column) || b.date.localeCompare(a.date))
+		.slice(0, 2);
+}
+
+export async function getPosts(): Promise<ListPost[]> {
+	const articles = await getArticleRows();
 	const placeholders = placeholderPosts.map((post) => ({
 		...post,
 		href: '#',

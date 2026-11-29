@@ -28,8 +28,11 @@ const { pageName } = Astro.props;
 	const sections = [...document.querySelectorAll<HTMLElement>('[data-section]')];
 	const hero = document.querySelector('.hero');
 	const firstSection = sections[0];
+	const articleSection = sections.find((section) => section.hasAttribute('data-article-section'));
+	const toc = articleSection?.querySelector('.toc');
 
 	if (header && sectionLabel && firstSection) {
+		if (articleSection) header.classList.add('article-crumbs');
 		const updateSolid = () => {
 			const solid = hero ? hero.getBoundingClientRect().bottom <= 0
 				: firstSection.getBoundingClientRect().top <= -80;
@@ -37,14 +40,28 @@ const { pageName } = Astro.props;
 		};
 
 		const visible = new Set<Element>();
+		const updateLabel = () => {
+			const section = sections.find((section) => visible.has(section)) ?? articleSection;
+			const title = section === articleSection
+				? toc?.querySelector('[aria-current="true"] [data-section-title]')?.textContent
+				: undefined;
+			const characters = [...(title ?? '')];
+			sectionLabel.textContent = characters.length > 14
+				? `${characters.slice(0, 14).join('')}…`
+				: title ?? section?.dataset.section ?? '';
+		};
+
 		const observer = new IntersectionObserver((entries) => {
 			for (const { target, isIntersecting } of entries) {
 				if (isIntersecting) visible.add(target);
 				else visible.delete(target);
 			}
-			sectionLabel.textContent = sections.find((section) => visible.has(section))?.dataset.section ?? '';
+			updateLabel();
 			updateSolid();
-		}, { rootMargin: '-56px 0px 0px' });
+		}, { rootMargin: articleSection ? '0px' : '-56px 0px 0px' });
+		if (toc) {
+			new MutationObserver(updateLabel).observe(toc, { subtree: true, attributeFilter: ['aria-current'] });
+		}
 
 		sections.forEach((section) => observer.observe(section));
 		window.addEventListener('scroll', updateSolid, { passive: true });
@@ -147,11 +164,11 @@ const { pageName } = Astro.props;
 		color: var(--muted);
 	}
 
-	.crumbs, .solid .sections, .crumbs div:has(b:empty) {
+	.crumbs, .solid .sections, .article-crumbs .sections, .crumbs div:has(b:empty) {
 		display: none;
 	}
 
-	.solid .crumbs {
+	.solid .crumbs, .article-crumbs .crumbs {
 		display: flex;
 	}
 
@@ -173,6 +190,12 @@ const { pageName } = Astro.props;
 			min-width: 0;
 			padding-inline: 6px;
 			gap: 0.25em;
+		}
+
+		.crumbs b {
+			max-width: 9em;
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 	}
 

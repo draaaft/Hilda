@@ -1,6 +1,5 @@
 ---
-import { Image } from 'astro:assets';
-import { columns } from '../data/columns';
+import PostRow from './PostRow.astro';
 import type { ListPost } from '../lib/posts';
 
 interface Props {
@@ -10,12 +9,6 @@ interface Props {
 const { posts } = Astro.props;
 const byYear = Map.groupBy(posts, (post) => post.date.slice(0, 4));
 const years = [...byYear].sort(([a], [b]) => b.localeCompare(a));
-const columnNames = new Map(columns.map(({ slug, name }) => [slug, name]));
-
-function thumbnailPosition(slug: string) {
-	const hash = [...slug].reduce((value, char) => (Math.imul(value, 31) + char.charCodeAt(0)) >>> 0, 0);
-	return `${hash % 101}% ${Math.floor(hash / 101) % 101}%`;
-}
 ---
 
 <section class="list" data-section="文章" aria-label="文章">
@@ -24,22 +17,7 @@ function thumbnailPosition(slug: string) {
 			<div class="year">
 				<h2>{year}</h2>
 				<div>
-					{entries.map(({ slug, title, column, date, blurb, href, cover }) => (
-						<a class="row" {href}>
-							<div class="thumb" style={{ '--thumb-position': thumbnailPosition(slug) }}>
-								<Image src={cover} alt="" width={288} />
-								<span class="grain" aria-hidden="true"></span>
-							</div>
-							<div>
-								<h3>{title}</h3>
-								<p>{blurb}</p>
-							</div>
-							<div class="meta lab">
-								<span>{columnNames.get(column)}</span>
-								<time datetime={date}>{date.replaceAll('-', '.')}</time>
-							</div>
-						</a>
-					))}
+					{entries.map((post) => <PostRow {post} />)}
 				</div>
 			</div>
 		))}
@@ -71,88 +49,9 @@ function thumbnailPosition(slug: string) {
 		line-height: 1;
 	}
 
-	.row {
-		display: grid;
-		grid-template-columns: 9rem minmax(0, 1fr) auto;
-		gap: 8px clamp(20px, 2.6vw, 40px);
-		padding: 22px 0 26px;
-		border-bottom: 1px solid var(--line);
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.thumb {
-		position: relative;
-		isolation: isolate;
-		align-self: start;
-		aspect-ratio: 4 / 3;
-		overflow: hidden;
-	}
-
-	.thumb :global(img) {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		object-position: var(--thumb-position);
-	}
-
-	.grain {
-		position: absolute;
-		inset: 0;
-		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-		mix-blend-mode: overlay;
-		opacity: .45;
-	}
-
-	h3 {
-		margin: 0;
-		font-size: clamp(1.2rem, 1.7vw, 1.5rem);
-		font-weight: 450;
-		line-height: 1.35;
-		overflow-wrap: anywhere;
-	}
-
-	p {
-		margin: 8px 0 0;
-		color: var(--muted);
-		max-width: 68ch;
-		line-height: 1.7;
-	}
-
-	.meta {
-		display: flex;
-		flex-direction: column;
-		align-items: end;
-		gap: 6px;
-		color: var(--muted);
-	}
-
-	.meta span {
-		color: var(--cream);
-	}
-
-	.row:hover h3, .row:focus-visible h3 {
-		text-decoration: underline;
-		text-decoration-thickness: 1px;
-		text-underline-offset: 5px;
-	}
-
 	@media (max-width: 720px) {
 		.year {
 			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.row {
-			grid-template-columns: 6rem minmax(0, 1fr);
-		}
-
-		.thumb {
-			grid-row: span 2;
-		}
-
-		.meta {
-			flex-direction: row;
 		}
 	}
 </style>

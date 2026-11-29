@@ -8,6 +8,7 @@ interface Props {
 	tag: string;
 	byline: string;
 	title: string;
+	heading?: 'h1' | 'h2';
 	statement: string;
 	body: string;
 	count: number;
@@ -15,7 +16,7 @@ interface Props {
 	id?: string;
 }
 
-const { cover, tag, byline, title, statement, body, count, updated, id } = Astro.props;
+const { cover, tag, byline, title, heading: Heading = 'h1', statement, body, count, updated, id } = Astro.props;
 ---
 
 <section class="ihero" id={id} data-section="介绍" style={{
@@ -29,7 +30,7 @@ const { cover, tag, byline, title, statement, body, count, updated, id } = Astro
 			<span class="hatch" aria-hidden="true"></span>
 			<span class="byline">{byline}</span>
 		</div>
-		<h1>{title}</h1>
+		<Heading class="title">{title}</Heading>
 		<div class="rules">
 			<div class="pair">
 				<p class="statement">{statement}</p>
@@ -108,12 +109,12 @@ const { cover, tag, byline, title, statement, body, count, updated, id } = Astro
 		backdrop-filter: blur(6px);
 	}
 
-	h1 {
+	.title {
 		margin: clamp(24px, 3.4vw, 48px) 0 0 -.04em;
 		font-size: clamp(3.2rem, 11.5vw, 12rem);
 		font-weight: 200;
 		line-height: 1.25;
-		white-space: nowrap;
+		text-wrap: balance;
 	}
 
 	.rules {

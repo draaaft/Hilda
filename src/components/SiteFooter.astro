@@ -1,0 +1,92 @@
+---
+import { columns } from '../data/columns';
+---
+
+<footer class="foot">
+	<div class="wrap">
+		<div class="foot-grid">
+			<div lang="zh-CN">
+				<h2 class="lab">栏目</h2>
+				<ul role="list">
+					{columns.map(({ slug, name }) => <li><a href={`/${slug}`}>{name}</a></li>)}
+				</ul>
+			</div>
+			<div>
+				<h2 class="lab" lang="zh-CN">链接</h2>
+				<ul role="list">
+					<li><a href="https://github.com/draaaft">+ GitHub</a></li>
+				</ul>
+			</div>
+			<div class="wordmark">Hilda</div>
+		</div>
+		<div class="fine lab">
+			<span>© 2026 Hilda</span>
+			<span>Built with Astro</span>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.foot {
+		padding: clamp(72px, 9vw, 120px) 0 36px;
+		border-top: 1px solid var(--line);
+	}
+
+	.foot-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2fr);
+		gap: 36px 32px;
+	}
+
+	h2 {
+		margin: 0 0 16px;
+		font-weight: 400;
+		color: var(--muted);
+	}
+
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	li {
+		padding: 4px 0;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	a:hover {
+		text-decoration: underline;
+	}
+
+	.wordmark {
+		font-family: var(--font-sans);
+		font-size: clamp(2rem, 3.4vw, 3.2rem);
+		font-weight: 300;
+		letter-spacing: -.04em;
+		justify-self: end;
+	}
+
+	.fine {
+		display: flex;
+		justify-content: space-between;
+		margin-top: clamp(56px, 7vw, 96px);
+		padding-top: 18px;
+		border-top: 1px solid var(--line);
+		color: var(--muted);
+	}
+
+	@media (max-width: 720px) {
+		.foot-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.wordmark {
+			grid-column: 1 / -1;
+		}
+	}
+</style>

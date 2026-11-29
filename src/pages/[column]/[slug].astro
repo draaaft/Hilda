@@ -3,22 +3,25 @@ import type { InferGetStaticPropsType } from 'astro';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ArticleHero from '../../components/article/ArticleHero.astro';
+import Author from '../../components/article/Author.astro';
+import MoreReading from '../../components/article/MoreReading.astro';
 import Toc from '../../components/article/Toc.astro';
 import ReadingProgress from '../../components/article/ReadingProgress.astro';
-import { getArticles, readingMinutes } from '../../lib/posts';
+import { getArticles, getMoreReading, readingMinutes } from '../../lib/posts';
 import 'katex/dist/katex.min.css';
 import '../../styles/prose.css';
 
 export async function getStaticPaths() {
 	return (await getArticles()).map(({ entry, column, slug, cover }) => ({
 		params: { column: column.slug, slug },
-		props: { entry, column, cover },
+		props: { entry, column, slug, cover },
 	}));
 }
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
-const { entry, column, cover } = Astro.props;
-const { title, description, pubDate, update } = entry.data;
+const { entry, column, slug, cover } = Astro.props;
+const { title, description, pubDate, update, coverCredit = column.coverCredit } = entry.data;
+const moreReading = await getMoreReading(column.slug, slug);
 const { Content, headings } = await render(entry);
 const usable = headings.filter(({ slug, text }) => slug !== 'footnote-label' && text.trim());
 const depth = Math.min(...usable.map((heading) => heading.depth));
@@ -29,14 +32,18 @@ const sections = usable.filter((heading) => heading.depth === depth);
 	<ReadingProgress />
 	<main lang="zh-CN">
 		<ArticleHero {title} {description} {column} {cover} {pubDate} {update} minutes={readingMinutes(entry.body ?? '')} />
-		<div class="read" data-section="文章">
+		<div class="read" data-section="文章" data-article-section>
 			<div class:list={['wrap', { 'with-toc': sections.length > 0 }]}>
 				{sections.length > 0 && <Toc headings={sections} />}
-				<article class="prose" data-depth={sections.length ? depth : undefined} aria-labelledby="article-title">
-					<Content />
-				</article>
+				<div class="article-body">
+					<article class="prose" data-depth={sections.length ? depth : undefined} aria-labelledby="article-title">
+						<Content />
+					</article>
+					<Author {coverCredit} />
+				</div>
 			</div>
 		</div>
+		{moreReading.length > 0 && <MoreReading posts={moreReading} />}
 	</main>
 </BaseLayout>
 
@@ -51,7 +58,14 @@ const sections = usable.filter((heading) => heading.depth === depth);
 		gap: clamp(32px, 6vw, 96px);
 	}
 
-	.wrap:not(.with-toc) .prose {
+	.article-body {
+		min-width: 0;
+		width: 100%;
+		max-width: 68ch;
+		font-size: 1.08rem;
+	}
+
+	.wrap:not(.with-toc) .article-body {
 		margin-inline: auto;
 	}
 

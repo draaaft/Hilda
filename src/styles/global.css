@@ -4,8 +4,9 @@
 	--line: rgb(239 230 216 / 0.2);
 	--muted: rgb(239 230 216 / 0.6);
 	--page-gutter: clamp(20px, 3vw, 48px);
-	--font-sans: 'Inter Tight Variable', system-ui, sans-serif;
-	--font-mono: 'JetBrains Mono Variable', monospace;
+	--font-cjk: 'Noto Sans SC Variable', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+	--font-sans: 'Inter Tight Variable', var(--font-cjk);
+	--font-mono: 'JetBrains Mono Variable', var(--font-cjk);
 }
 
 *, *::before, *::after {

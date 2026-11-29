@@ -5,7 +5,7 @@ import Hero from '../components/hero/Hero.astro';
 
 <BaseLayout title="Hilda">
 	<Hero />
-	<main id="content">
+	<main id="content" data-section="文章">
 		<section lang="zh-CN">正文内容（待定）</section>
 	</main>
 </BaseLayout>
@@ -14,5 +14,6 @@ import Hero from '../components/hero/Hero.astro';
 	main {
 		min-height: 100vh;
 		padding: var(--page-gutter);
+		padding-top: calc(56px + var(--page-gutter));
 	}
 </style>

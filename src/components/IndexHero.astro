@@ -11,7 +11,7 @@ interface Props {
 	statement: string;
 	body: string;
 	count: number;
-	updated: string;
+	updated?: string;
 	id?: string;
 }
 
@@ -37,7 +37,7 @@ const { cover, tag, byline, title, statement, body, count, updated, id } = Astro
 			</div>
 			<div class="foot-note lab">
 				<span>共 {String(count).padStart(2, '0')} 篇</span>
-				<span>最近更新 <time datetime={updated}>{updated.replaceAll('-', '.')}</time></span>
+				{updated && <span>最近更新 <time datetime={updated}>{updated.replaceAll('-', '.')}</time></span>}
 			</div>
 		</div>
 	</div>

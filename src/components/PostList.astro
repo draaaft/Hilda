@@ -1,11 +1,10 @@
 ---
 import { Image } from 'astro:assets';
-import painting from '../assets/hero/water-lily-pond.jpg';
 import { columns } from '../data/columns';
-import type { PlaceholderPost } from '../data/placeholder-posts';
+import type { ListPost } from '../lib/posts';
 
 interface Props {
-	posts: readonly PlaceholderPost[];
+	posts: readonly ListPost[];
 }
 
 const { posts } = Astro.props;
@@ -25,10 +24,10 @@ function thumbnailPosition(slug: string) {
 			<div class="year">
 				<h2>{year}</h2>
 				<div>
-					{entries.map(({ slug, title, column, date, blurb }) => (
-						<a class="row" href="#">
+					{entries.map(({ slug, title, column, date, blurb, href, cover }) => (
+						<a class="row" {href}>
 							<div class="thumb" style={{ '--thumb-position': thumbnailPosition(slug) }}>
-								<Image src={painting} alt="" width={288} />
+								<Image src={cover} alt="" width={288} />
 								<span class="grain" aria-hidden="true"></span>
 							</div>
 							<div>

@@ -1,0 +1,63 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleHero from '../../components/article/ArticleHero.astro';
+import Toc from '../../components/article/Toc.astro';
+import ReadingProgress from '../../components/article/ReadingProgress.astro';
+import { getArticles, readingMinutes } from '../../lib/posts';
+import 'katex/dist/katex.min.css';
+import '../../styles/prose.css';
+
+export async function getStaticPaths() {
+	return (await getArticles()).map(({ entry, column, slug, cover }) => ({
+		params: { column: column.slug, slug },
+		props: { entry, column, cover },
+	}));
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { entry, column, cover } = Astro.props;
+const { title, description, pubDate, update } = entry.data;
+const { Content, headings } = await render(entry);
+const usable = headings.filter(({ slug, text }) => slug !== 'footnote-label' && text.trim());
+const depth = Math.min(...usable.map((heading) => heading.depth));
+const sections = usable.filter((heading) => heading.depth === depth);
+---
+
+<BaseLayout title={`${title} · Hilda`} pageName={column.name}>
+	<ReadingProgress />
+	<main lang="zh-CN">
+		<ArticleHero {title} {description} {column} {cover} {pubDate} {update} minutes={readingMinutes(entry.body ?? '')} />
+		<div class="read" data-section="文章">
+			<div class:list={['wrap', { 'with-toc': sections.length > 0 }]}>
+				{sections.length > 0 && <Toc headings={sections} />}
+				<article class="prose" data-depth={sections.length ? depth : undefined} aria-labelledby="article-title">
+					<Content />
+				</article>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.read .wrap {
+		padding-block: clamp(56px, 7vw, 96px) clamp(64px, 8vw, 110px);
+	}
+
+	.with-toc {
+		display: grid;
+		grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+		gap: clamp(32px, 6vw, 96px);
+	}
+
+	.wrap:not(.with-toc) .prose {
+		margin-inline: auto;
+	}
+
+	@media (max-width: 900px) {
+		.with-toc {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

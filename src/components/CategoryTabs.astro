@@ -1,19 +1,20 @@
 ---
 import { columns, type ColumnSlug } from '../data/columns';
-import { placeholderPosts } from '../data/placeholder-posts';
+import type { ListPost } from '../lib/posts';
 
 interface Props {
 	current: 'all' | ColumnSlug;
+	posts: readonly ListPost[];
 }
 
-const { current } = Astro.props;
+const { current, posts } = Astro.props;
 const tabs = [
-	{ slug: 'all', name: '全部', href: '/#welcome', count: placeholderPosts.length },
+	{ slug: 'all', name: '全部', href: '/#welcome', count: posts.length },
 	...columns.map(({ slug, name }) => ({
 		slug,
 		name,
 		href: `/${slug}`,
-		count: placeholderPosts.filter((post) => post.column === slug).length,
+		count: posts.filter((post) => post.column === slug).length,
 	})),
 ];
 ---

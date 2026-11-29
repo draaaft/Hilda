@@ -1,6 +1,7 @@
 :root {
 	--cream: #efe6d8;
 	--ochre-deep: #1f140e;
+	--ground-2: #2a1c14;
 	--line: rgb(239 230 216 / 0.2);
 	--muted: rgb(239 230 216 / 0.6);
 	--page-gutter: clamp(20px, 3vw, 48px);

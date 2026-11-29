@@ -5,7 +5,7 @@ import IndexHero from '../components/IndexHero.astro';
 import CategoryTabs from '../components/CategoryTabs.astro';
 import PostList from '../components/PostList.astro';
 import { columns } from '../data/columns';
-import { placeholderPosts } from '../data/placeholder-posts';
+import { getPosts } from '../lib/posts';
 
 export function getStaticPaths() {
 	return columns.map((column, index) => ({
@@ -16,7 +16,8 @@ export function getStaticPaths() {
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { column, number } = Astro.props;
-const posts = placeholderPosts.filter((post) => post.column === column.slug);
+const allPosts = await getPosts();
+const posts = allPosts.filter((post) => post.column === column.slug);
 ---
 
 <BaseLayout title={`${column.name} · Hilda`} pageName={column.name}>
@@ -29,9 +30,9 @@ const posts = placeholderPosts.filter((post) => post.column === column.slug);
 			statement={column.description}
 			body="这里将补充栏目收录的主题和内容（占位）。"
 			count={posts.length}
-			updated={posts[0].date}
+			updated={posts[0]?.date}
 		/>
-		<CategoryTabs current={column.slug} />
+		<CategoryTabs current={column.slug} posts={allPosts} />
 		<PostList posts={posts} />
 	</main>
 </BaseLayout>

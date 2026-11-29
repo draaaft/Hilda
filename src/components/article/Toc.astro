@@ -1,0 +1,85 @@
+---
+interface Props {
+	headings: { slug: string; text: string }[];
+}
+
+const { headings } = Astro.props;
+---
+
+<nav class="toc" aria-labelledby="toc-label">
+	<div id="toc-label" class="lab">目录</div>
+	<ol role="list">
+		{headings.map(({ slug, text }, index) => (
+			<li>
+				<a href={`#${encodeURIComponent(slug)}`}>
+					<span class="lab" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+					<span>{text}</span>
+				</a>
+			</li>
+		))}
+	</ol>
+</nav>
+
+<script>
+	const toc = document.querySelector('.toc');
+	if (toc) {
+		const sections = [...toc.querySelectorAll('a')].flatMap((link) => {
+			const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+			return heading ? [{ heading, link }] : [];
+		});
+		const update = () => {
+			const current = sections.findLast(({ heading }) => heading.getBoundingClientRect().top <= 91);
+			for (const section of sections) {
+				if (section === current) section.link.setAttribute('aria-current', 'true');
+				else section.link.removeAttribute('aria-current');
+			}
+		};
+	let observer: IntersectionObserver | undefined;
+	const observe = () => {
+		observer?.disconnect();
+		observer = new IntersectionObserver(update, { rootMargin: `0px 0px -${Math.max(0, window.innerHeight - 91)}px` });
+		sections.forEach(({ heading }) => observer!.observe(heading));
+	};
+	observe();
+	window.addEventListener('resize', observe);
+		window.addEventListener('scrollend', update);
+	}
+</script>
+
+<style>
+	.toc {
+		position: sticky;
+		top: 88px;
+		align-self: start;
+	}
+
+	ol {
+		list-style: none;
+		margin: 14px 0 0;
+		padding: 0;
+		border-top: 1px solid var(--line);
+	}
+
+	a {
+		display: grid;
+		grid-template-columns: 2.2em minmax(0, 1fr);
+		gap: 8px;
+		padding: 9px 0;
+		border-bottom: 1px solid var(--line);
+		font-size: .88rem;
+		line-height: 1.45;
+		color: var(--muted);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+
+	a[aria-current='true'], a:hover, a:focus-visible {
+		color: var(--cream);
+	}
+
+	@media (max-width: 900px) {
+		.toc {
+			position: static;
+		}
+	}
+</style>

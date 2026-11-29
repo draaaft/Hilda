@@ -4,7 +4,7 @@ import { Picture } from 'astro:assets';
 import { HERO_POSITION } from './hero/crop';
 
 interface Props {
-	cover: ImageMetadata;
+	cover?: ImageMetadata;
 	tag: string;
 	byline: string;
 	title: string;
@@ -21,8 +21,8 @@ const { cover, tag, byline, title, statement, body, count, updated, id } = Astro
 <section class="ihero" id={id} data-section="介绍" style={{
 	'--hero-pos': `${HERO_POSITION.x * 100}% ${HERO_POSITION.y * 100}%`,
 }}>
-	<Picture src={cover} alt="" formats={['avif', 'webp']} widths={[960, 1600, 2400]} sizes="100vw" />
-	<div class="veil" aria-hidden="true"></div>
+	{cover && <Picture src={cover} alt="" formats={["avif", "webp"]} widths={[960, 1600, 2400]} sizes="100vw" />}
+	{cover && <div class="veil" aria-hidden="true"></div>}
 	<div class="wrap">
 		<div class="tagrow lab">
 			<span class="tagbox">{tag}</span>

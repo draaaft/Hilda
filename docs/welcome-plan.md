@@ -136,7 +136,7 @@
 - **foot-note**（`.lab`）：`display:flex; justify-content:space-between; padding-top:16px`。左 `共 NN 篇`，右 `最近更新 YYYY.MM.DD`（取该页文章的最新日期）。
 - 窄屏（`max-width: 720px`）：pair 改单列。
 
-首页的欢迎区紧接在 hero 之后。两者交界处的观感（hero 底部是亮的画面加大字 Hilda，欢迎区顶部被 veil 压暗）需要截图给 Claude 评审，先按上面的数值做，不要自己加过渡效果。
+首页的欢迎区紧接在 hero 之后，**不放封面也不放 veil，直接用 `--ochre-deep` 深色底**（用户 2026-11-29 决定，hero 本身就是首页的封面，避免日本桥连续出现两次）。只有栏目页有封面。
 
 ### 4.2 CategoryTabs（参考站 `.cats`）
 

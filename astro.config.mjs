@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import remarkCallouts from './src/lib/remark-callouts.mjs';
 
 function rehypeScrollableTables() {
 	/** @param {import('hast').Root | import('hast').Element} node */
@@ -28,7 +29,7 @@ export default defineConfig({
 	devToolbar: { enabled: false },
 	markdown: {
 		processor: unified({
-			remarkPlugins: [remarkMath],
+			remarkPlugins: [remarkMath, remarkCallouts],
 			rehypePlugins: [rehypeKatex, rehypeScrollableTables],
 			remarkRehype: { footnoteLabel: '脚注' },
 		}),

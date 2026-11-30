@@ -10,6 +10,9 @@ const date = z.union([
 		.pipe(z.coerce.date()),
 ]);
 
+const emptyToUndefined = (value: unknown) => value === null || value === '' ? undefined : value;
+const optionalDate = z.preprocess(emptyToUndefined, date.optional());
+
 const posts = defineCollection({
 	loader: glob({
 		base: './src/content/posts',
@@ -18,9 +21,9 @@ const posts = defineCollection({
 	}),
 	schema: ({ image }) => z.object({
 		title: z.string(),
-		description: z.string(),
-		pubDate: date,
-		update: date.optional(),
+		description: z.preprocess(emptyToUndefined, z.string().optional()),
+		pubDate: optionalDate,
+		update: optionalDate,
 		cover: image().optional(),
 		coverCredit: z.string().optional(),
 	}),

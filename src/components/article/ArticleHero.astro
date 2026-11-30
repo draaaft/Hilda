@@ -7,17 +7,18 @@ import { HERO_POSITION } from '../hero/crop';
 
 interface Props {
 	title: string;
-	description: string;
+	description?: string;
 	column: { slug: ColumnSlug; name: string };
 	cover: ImageMetadata;
-	pubDate: Date;
+	pubDate?: Date;
 	update?: Date;
 	minutes: number;
 }
 
 const { title, description, column, cover, pubDate, update, minutes } = Astro.props;
-const published = isoDate(pubDate);
-const updated = update && isoDate(update);
+const published = pubDate && isoDate(pubDate);
+// Hides the update stamp when it repeats the publish date.
+const updated = update && isoDate(update) !== published ? isoDate(update) : undefined;
 ---
 
 <header class="article-hero" data-section="介绍" style={{
@@ -31,12 +32,12 @@ const updated = update && isoDate(update);
 		</a>
 		<div class="meta lab">
 			<span class="tagbox">{column.name}</span>
-			<time datetime={published}>{published.replaceAll('-', '.')}</time>
+			{published && <time datetime={published}>{published.replaceAll('-', '.')}</time>}
 			<span>{minutes} 分钟</span>
 			{updated && <span>更新于 <time datetime={updated}>{updated.replaceAll('-', '.')}</time></span>}
 		</div>
 		<h1 id="article-title">{title}</h1>
-		<p>{description}</p>
+		{description && <p>{description}</p>}
 	</div>
 </header>
 
@@ -138,6 +139,10 @@ const updated = update && isoDate(update);
 		line-height: 1.25;
 		max-width: 20em;
 		text-wrap: balance;
+	}
+
+	h1:last-child {
+		margin-bottom: clamp(40px, 5vw, 72px);
 	}
 
 	p {

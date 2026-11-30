@@ -22,11 +22,11 @@ function thumbnailPosition(slug: string) {
 	</div>
 	<div>
 		<h3>{title}</h3>
-		<p>{blurb}</p>
+		{blurb && <p>{blurb}</p>}
 	</div>
 	<div class="meta lab">
 		<span>{columns.find(({ slug }) => slug === column)?.name}</span>
-		<time datetime={date}>{date.replaceAll('-', '.')}</time>
+		{date && <time datetime={date}>{date.replaceAll('-', '.')}</time>}
 	</div>
 </a>
 

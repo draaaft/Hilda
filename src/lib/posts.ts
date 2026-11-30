@@ -1,14 +1,13 @@
 import type { ImageMetadata } from 'astro';
 import { getCollection } from 'astro:content';
 import { columns, type ColumnSlug } from '../data/columns';
-import { placeholderPosts } from '../data/placeholder-posts';
 
 export interface ListPost {
 	slug: string;
 	title: string;
 	column: ColumnSlug;
-	date: string;
-	blurb: string;
+	date?: string;
+	blurb?: string;
 	href: string;
 	cover: ImageMetadata;
 }
@@ -22,33 +21,24 @@ export async function getArticles() {
 	});
 }
 
-async function getArticleRows(): Promise<ListPost[]> {
-	return (await getArticles()).map(({ entry, column, slug, cover }) => ({
+export async function getPosts(): Promise<ListPost[]> {
+	const articles = (await getArticles()).map(({ entry, column, slug, cover }) => ({
 		slug,
 		title: entry.data.title,
 		column: column.slug,
-		date: isoDate(entry.data.pubDate),
+		date: entry.data.pubDate && isoDate(entry.data.pubDate),
 		blurb: entry.data.description,
 		href: `/${column.slug}/${encodeURIComponent(slug)}`,
 		cover,
 	}));
+	return articles.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.slug.localeCompare(b.slug));
 }
 
 export async function getMoreReading(column: ColumnSlug, slug: string) {
-	return (await getArticleRows())
+	return (await getPosts())
 		.filter((post) => post.column !== column || post.slug !== slug)
-		.sort((a, b) => Number(b.column === column) - Number(a.column === column) || b.date.localeCompare(a.date))
+		.sort((a, b) => Number(b.column === column) - Number(a.column === column))
 		.slice(0, 2);
-}
-
-export async function getPosts(): Promise<ListPost[]> {
-	const articles = await getArticleRows();
-	const placeholders = placeholderPosts.map((post) => ({
-		...post,
-		href: '#',
-		cover: columns.find(({ slug }) => slug === post.column)!.cover,
-	}));
-	return [...articles, ...placeholders].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export function isoDate(date: Date) {

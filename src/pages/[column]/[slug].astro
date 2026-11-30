@@ -20,7 +20,7 @@ export async function getStaticPaths() {
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { entry, column, slug, cover } = Astro.props;
-const { title, description, pubDate, update, coverCredit = column.coverCredit } = entry.data;
+const { title, description, pubDate, update, coverCredit = entry.data.cover ? undefined : column.coverCredit } = entry.data;
 const moreReading = await getMoreReading(column.slug, slug);
 const { Content, headings } = await render(entry);
 const usable = headings.filter(({ slug, text }) => slug !== 'footnote-label' && text.trim());

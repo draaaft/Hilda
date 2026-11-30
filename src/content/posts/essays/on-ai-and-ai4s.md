@@ -1,7 +1,7 @@
 ---
 title: 我对 AI 以及 AI4S 的态度
-description:
-pubDate:
+description: 有AI来，一切又沸腾起来了，这不是很棒吗。
+pubDate: 2026-11-20
 ---
 听说今天ai把黎曼猜想攻破了。本人对于黎曼猜想的了解仅限于它与素数的分布以及一条优美的曲线有关。
 

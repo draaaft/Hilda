@@ -1,7 +1,7 @@
 ---
-title: NBA 黑客松：技术与思考
-description:
-pubDate:   # 原文标注 10.19.2026
+title: NBA 黑客松复盘
+description: 黑客松已经过去一周了，对它的印象就好像对亚热带海边的印象，“就好像去了海边回来之后，过了很久，那抹蓝色依然笼罩在心间”。
+pubDate:  2026-10-19
 ---
 
 ![](./nba-hackathon/b8580ce9bb30e44961ec5a1602a9fcd8.jpg)

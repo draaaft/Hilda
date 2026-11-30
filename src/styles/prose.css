@@ -96,6 +96,15 @@
 
 .prose :is(pre, .table-scroll, .katex-display) {
 	overflow-x: auto;
+	/* overflow-x: auto turns overflow-y to auto as well; tall glyphs then trigger a vertical scrollbar. */
+	overflow-y: hidden;
+	scrollbar-width: thin;
+	scrollbar-color: var(--line) transparent;
+}
+
+/* Gives tall operators (sums, big parentheses) room so hiding overflow-y never clips them. */
+.prose .katex-display {
+	padding-block: .2em;
 }
 
 .prose .table-scroll {

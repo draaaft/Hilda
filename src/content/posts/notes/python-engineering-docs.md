@@ -1,7 +1,7 @@
 ---
 title: Python 工程化文档
 description:
-pubDate:
+pubDate: 2026-11-03
 ---
 | 资源 | 地址 | 说明 |
 |---|---|---|

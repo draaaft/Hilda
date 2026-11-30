@@ -1,7 +1,7 @@
 ---
 title: CS2680 笔记 02：How Claude Code Works
 description:
-pubDate:
+pubDate: 2026-11-13
 ---
 
 本讲的主线是：先把一次 prompt 拆成 agentic loop，再看循环里被反复读写的状态（context），接着看它如何跨 session 延续（memory），最后看 agent 怎样获得动手能力与扩展能力（tools 与四种机制）。这五件事理清了，Claude Code 的行为基本可以还原。讲者为 Juncheng Yang，课程信息见 course.agentic-system.org。*P1*

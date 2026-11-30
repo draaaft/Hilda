@@ -1,7 +1,7 @@
 ---
 title: 银行家舍入法
 description:
-pubDate:
+pubDate: 2026-02-13
 ---
 在 IEEE 754 标准（Java 的 double/float 遵循的标准）中，默认的舍入模式叫做 **“向最接近的值舍入，偶数优先” (Round to Nearest, ties to Even)**，俗称**银行家舍入法**。这个在物理实验的数据处理中也是标准做法，即四舍六入五留双。
 

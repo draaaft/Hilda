@@ -1,7 +1,7 @@
 ---
 title: 环境变量
 description:
-pubDate:
+pubDate: 2026-11-03
 ---
 ## 环境变量介绍
 

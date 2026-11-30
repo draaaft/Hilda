@@ -1,7 +1,7 @@
 ---
 title: 整数编码方式（Java）
 description:
-pubDate:
+pubDate: 2026-02-13
 ---
 ### 整数的编码：补码 (Two's Complement)
 

@@ -1,7 +1,7 @@
 ---
 title: 计算误差（Java）
 description:
-pubDate:
+pubDate: 2026-02-21
 ---
 在 Java 中，`Math` 库的大部分函数（如 `sqrt`、`pow`、`sin` 等）都是基于 **`double`（双精度浮点数）** 类型进行运算的。
 

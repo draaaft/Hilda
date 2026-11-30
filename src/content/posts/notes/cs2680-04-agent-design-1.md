@@ -1,7 +1,7 @@
 ---
 title: CS2680 笔记 04：Context Management and Tool Design
 description:
-pubDate:
+pubDate: 2026-11-15
 ---
 
 前两讲从使用者视角看 Claude Code，这一讲换成设计者视角：循环怎么写、工具怎么设计、上下文怎么管。全篇贯穿一个判断，agent 的水平等于模型乘 harness，模型定上限，harness 定发挥。讲者 Juncheng Yang，页码按课件 PDF 页序标注。*P3*

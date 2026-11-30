@@ -1,7 +1,7 @@
 ---
 title: 浮点数编码方式（Java）
 description:
-pubDate:
+pubDate: 2026-02-13
 ---
 ### 浮点数的编码：IEEE 754 标准
 

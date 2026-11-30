@@ -1,7 +1,7 @@
 ---
 title: CS2680 笔记 03：Multi-agent and Best Practice
 description:
-pubDate:
+pubDate: 2026-11-14
 ---
 
 上一讲把 Claude Code 拆成 agentic loop、context、memory、tools 与四种扩展机制。这一讲把这些零件放进两个真实插件里看它们如何组合，再讨论怎样用多个 agent 与长任务放大产能，最后回到工程层面：Programming 3.0 的不确定性从哪里来，人应当怎样设计防线。讲者 Juncheng Yang，页码按课件 PDF 页序标注。*P1*

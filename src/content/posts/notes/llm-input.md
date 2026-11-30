@@ -1,7 +1,7 @@
 ---
 title: LLM 的输入处理
 description:
-pubDate:
+pubDate: 2026-11-03
 ---
 传入的llm文字既不是直接变成“向量”，也不是先转成 Unicode 编码再变成向量。实际的中间步骤是 **Token（词元）及其整数 ID**。
 

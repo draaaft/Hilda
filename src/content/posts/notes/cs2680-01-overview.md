@@ -1,7 +1,7 @@
 ---
 title: CS2680 笔记 01：Overview
 description:
-pubDate:
+pubDate: 2026-11-23
 ---
 
 这是 CS2680 的第一讲，讲课程定位、评分与安排，再用两段时间把“AI 系统”和“agentic 系统”各讲一遍。真正值得留下来的是后半段的概念框架：AI 系统与传统计算机系统差在哪里，agent 为什么是一个系统问题，以及这门课用什么指标衡量好坏。讲者 Juncheng Yang，页码按课件 PDF 页序标注。*P1*

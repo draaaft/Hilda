@@ -1,7 +1,7 @@
 ---
 title: Agentic Engineering Patterns 目录
 description:
-pubDate:
+pubDate: 2026-11-25
 ---
 Principles
 1. What is agentic engineering?

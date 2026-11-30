@@ -1,7 +1,7 @@
 ---
 title: deque 与 list（Python）
 description:
-pubDate:
+pubDate: 2026-02-24
 ---
 Python 中 `list` 和 `collections.deque` 的常用功能及其时间复杂度（Big O）。
 

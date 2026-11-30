@@ -1,7 +1,7 @@
 ---
 title: 网站首页设计
 description:
-pubDate:
+pubDate: 2026-11-27
 ---
 https://www.iankduncan.com/engineering/2026-11-19-smart-people-who-give-a-shit-use-tools
 ![alt text](./homepage-design/image.png)

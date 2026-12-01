@@ -1,0 +1,62 @@
+---
+interface Props {
+	statement: string;
+	id?: string;
+}
+
+const { statement, id } = Astro.props;
+---
+
+<section class="intro" {id} data-section="介绍">
+	<div class="wrap pair">
+		<h2 class="statement">{statement}</h2>
+		<div class="body">
+			<slot />
+		</div>
+	</div>
+</section>
+
+<style>
+	.intro {
+		padding-block: clamp(96px, 10vw, 140px) clamp(72px, 8vw, 120px);
+	}
+
+	.pair {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		align-items: start;
+		gap: 40px clamp(40px, 7vw, 120px);
+	}
+
+	.statement {
+		margin: 0;
+		font-size: clamp(1.9rem, 3.4vw, 3.2rem);
+		font-weight: 300;
+		line-height: 1.2;
+		text-wrap: balance;
+	}
+
+	/* Trims the leading above the first line so both columns start at the same cap height. */
+	.statement, .body :global(p:first-child) {
+		text-box: trim-start cap alphabetic;
+	}
+
+	.body {
+		line-height: 1.75;
+		opacity: .86;
+	}
+
+	.body :global(p) {
+		margin: 0;
+	}
+
+	.body :global(p + p) {
+		margin-top: 1em;
+	}
+
+	@media (max-width: 720px) {
+		.pair {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

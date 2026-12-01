@@ -10,10 +10,8 @@ interface Props {
 	title: string;
 	heading?: 'h1' | 'h2';
 	statement: string;
-	/** Plain-text body; the default slot replaces it with richer markup. */
-	body?: string;
-	/** Omits the count/updated row when absent, e.g. when a section break below carries it. */
-	count?: number;
+	body: string;
+	count: number;
 	updated?: string;
 	id?: string;
 }
@@ -36,16 +34,12 @@ const { cover, tag, byline, title, heading: Heading = 'h1', statement, body, cou
 		<div class="rules">
 			<div class="pair">
 				<p class="statement">{statement}</p>
-				<div class="body">
-					{Astro.slots.has('default') ? <slot /> : <p>{body}</p>}
-				</div>
+				<p class="body">{body}</p>
 			</div>
-			{count !== undefined && (
-				<div class="foot-note lab">
-					<span>共 {String(count).padStart(2, '0')} 篇</span>
-					{updated && <span>最近更新 <time datetime={updated}>{updated.replaceAll('-', '.')}</time></span>}
-				</div>
-			)}
+			<div class="foot-note lab">
+				<span>共 {String(count).padStart(2, '0')} 篇</span>
+				{updated && <span>最近更新 <time datetime={updated}>{updated.replaceAll('-', '.')}</time></span>}
+			</div>
 		</div>
 	</div>
 </section>
@@ -138,10 +132,6 @@ const { cover, tag, byline, title, heading: Heading = 'h1', statement, body, cou
 
 	p {
 		margin: 0;
-	}
-
-	.body :global(p + p) {
-		margin-top: 1em;
 	}
 
 	.statement {

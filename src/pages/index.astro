@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/hero/Hero.astro';
-import IndexHero from '../components/IndexHero.astro';
+import Intro from '../components/Intro.astro';
 import SectionBreak from '../components/SectionBreak.astro';
 import CategoryTabs from '../components/CategoryTabs.astro';
 import PostList from '../components/PostList.astro';
@@ -14,18 +14,11 @@ const updated = posts[0]?.date;
 <BaseLayout title="Hilda">
 	<Hero />
 	<main lang="zh-CN">
-		<IndexHero
-			id="welcome"
-			tag="介绍"
-			byline="Hilda"
-			title="你好"
-			heading="h2"
-			statement="and the universe said I love you because you are love."
-		>
+		<Intro id="welcome" statement="and the universe said I love you because you are love.">
 			<p lang="en">Hi! My name is Hilda, a student of USTB major in physics.</p>
 			<p>这里是第二段自我介绍（占位）：在读什么、关心什么、最近在做什么。</p>
 			<p>这里是第三段（占位）：为什么有这个网站，博客、笔记和随笔分别写些什么。</p>
-		</IndexHero>
+		</Intro>
 		<SectionBreak tag="目录">
 			共 {String(posts.length).padStart(2, '0')} 篇
 			{updated && <> · 最近更新 <time datetime={updated}>{updated.replaceAll('-', '.')}</time></>}

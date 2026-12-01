@@ -1,0 +1,51 @@
+---
+interface Props {
+	tag: string;
+	id?: string;
+}
+
+const { tag, id } = Astro.props;
+---
+
+<div class="wrap" {id}>
+	<div class="break lab">
+		<span class="tagbox">{tag}</span>
+		<span class="hatch" aria-hidden="true"></span>
+		{Astro.slots.has('default') && <span class="note"><slot /></span>}
+	</div>
+</div>
+
+<style>
+	.wrap {
+		padding-top: clamp(8px, 1.5vw, 16px);
+	}
+
+	.break {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		/* Runs the rule through the tag's midline, the way the reference marks a new chapter. */
+		background: linear-gradient(var(--cream), var(--cream)) center / 100% 1px no-repeat;
+	}
+
+	.tagbox {
+		border: 1px solid currentColor;
+		padding: 2px 12px 1px;
+		background: var(--ochre-deep);
+	}
+
+	.hatch {
+		height: 10px;
+		flex: 1;
+		max-width: 280px;
+		background: repeating-linear-gradient(-62deg, currentColor 0 1px, transparent 1px 5px);
+		opacity: .85;
+	}
+
+	.note {
+		margin-left: auto;
+		padding-left: 12px;
+		background: var(--ochre-deep);
+		color: var(--muted);
+	}
+</style>

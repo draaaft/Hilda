@@ -2,11 +2,13 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/hero/Hero.astro';
 import IndexHero from '../components/IndexHero.astro';
+import SectionBreak from '../components/SectionBreak.astro';
 import CategoryTabs from '../components/CategoryTabs.astro';
 import PostList from '../components/PostList.astro';
 import { getPosts } from '../lib/posts';
 
 const posts = await getPosts();
+const updated = posts[0]?.date;
 ---
 
 <BaseLayout title="Hilda">
@@ -18,11 +20,16 @@ const posts = await getPosts();
 			byline="Hilda"
 			title="你好"
 			heading="h2"
-			statement="我是 Hilda。这里是一句话的自我介绍（占位）。"
-			body="这里是我的个人网站，收录博客、学习笔记和随笔。这段补充说明暂作占位。"
-			count={posts.length}
-			updated={posts[0]?.date}
-		/>
+			statement="and the universe said I love you because you are love."
+		>
+			<p lang="en">Hi! My name is Hilda, a student of USTB major in physics.</p>
+			<p>这里是第二段自我介绍（占位）：在读什么、关心什么、最近在做什么。</p>
+			<p>这里是第三段（占位）：为什么有这个网站，博客、笔记和随笔分别写些什么。</p>
+		</IndexHero>
+		<SectionBreak tag="目录">
+			共 {String(posts.length).padStart(2, '0')} 篇
+			{updated && <> · 最近更新 <time datetime={updated}>{updated.replaceAll('-', '.')}</time></>}
+		</SectionBreak>
 		<CategoryTabs current="all" {posts} />
 		<PostList {posts} />
 	</main>

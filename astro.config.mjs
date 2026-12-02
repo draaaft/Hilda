@@ -35,4 +35,6 @@ export default defineConfig({
 		}),
 		shikiConfig: { theme: 'github-dark' },
 	},
+	site: 'https://draaaft.github.io',
+    base: '/Hilda',
 });

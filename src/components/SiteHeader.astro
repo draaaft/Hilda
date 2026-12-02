@@ -1,4 +1,6 @@
 ---
+import { base } from '../lib/urls';
+
 interface Props {
 	pageName: string;
 }
@@ -7,14 +9,14 @@ const { pageName } = Astro.props;
 ---
 
 <header class="topbar">
-	<a class="brand" href="/">
+	<a class="brand" href={base}>
 		<span class="monogram" aria-hidden="true">ħ</span>
 		<span>Hilda<span class="brand-note">an enthusiast of this awesome world</span></span>
 	</a>
 	<nav class="sections" aria-label="栏目" lang="zh-CN">
-		<a href="/blog"><span>01</span> 博客</a>
-		<a href="/notes"><span>02</span> 笔记</a>
-		<a href="/essays"><span>03</span> 随笔</a>
+		<a href={`${base}blog/`}><span>01</span> 博客</a>
+		<a href={`${base}notes/`}><span>02</span> 笔记</a>
+		<a href={`${base}essays/`}><span>03</span> 随笔</a>
 	</nav>
 	<div class="crumbs" lang="zh-CN">
 		<div><span>页面</span> {pageName}</div>

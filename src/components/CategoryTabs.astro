@@ -1,6 +1,7 @@
 ---
 import { columns, type ColumnSlug } from '../data/columns';
 import type { ListPost } from '../lib/posts';
+import { base } from '../lib/urls';
 
 interface Props {
 	current: 'all' | ColumnSlug;
@@ -9,11 +10,11 @@ interface Props {
 
 const { current, posts } = Astro.props;
 const tabs = [
-	{ slug: 'all', name: '全部', href: '/#welcome', count: posts.length },
+	{ slug: 'all', name: '全部', href: `${base}#welcome`, count: posts.length },
 	...columns.map(({ slug, name }) => ({
 		slug,
 		name,
-		href: `/${slug}`,
+		href: `${base}${slug}/`,
 		count: posts.filter((post) => post.column === slug).length,
 	})),
 ];

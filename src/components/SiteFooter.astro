@@ -1,5 +1,6 @@
 ---
 import { columns } from '../data/columns';
+import { base } from '../lib/urls';
 ---
 
 <footer class="foot">
@@ -8,7 +9,7 @@ import { columns } from '../data/columns';
 			<div lang="zh-CN">
 				<h2 class="lab">栏目</h2>
 				<ul role="list">
-					{columns.map(({ slug, name }) => <li><a href={`/${slug}`}>{name}</a></li>)}
+					{columns.map(({ slug, name }) => <li><a href={`${base}${slug}/`}>{name}</a></li>)}
 				</ul>
 			</div>
 			<div>

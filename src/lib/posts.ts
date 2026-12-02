@@ -1,6 +1,7 @@
 import type { ImageMetadata } from 'astro';
 import { getCollection } from 'astro:content';
 import { columns, type ColumnSlug } from '../data/columns';
+import { base } from './urls';
 
 export interface ListPost {
 	slug: string;
@@ -28,7 +29,7 @@ export async function getPosts(): Promise<ListPost[]> {
 		column: column.slug,
 		date: entry.data.pubDate && isoDate(entry.data.pubDate),
 		blurb: entry.data.description,
-		href: `/${column.slug}/${encodeURIComponent(slug)}`,
+		href: `${base}${column.slug}/${encodeURIComponent(slug)}/`,
 		cover,
 	}));
 	return articles.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.slug.localeCompare(b.slug));

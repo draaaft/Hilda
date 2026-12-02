@@ -1,6 +1,7 @@
 ---
 import PostRow from '../PostRow.astro';
 import type { ListPost } from '../../lib/posts';
+import { base } from '../../lib/urls';
 
 interface Props {
 	posts: readonly ListPost[];
@@ -14,7 +15,7 @@ const { posts } = Astro.props;
 		<div class="tagrow lab">
 			<h2 id="more-reading-title" class="tagbox">继续阅读</h2>
 			<span class="hatch" aria-hidden="true"></span>
-			<a href="/#welcome">全部文章</a>
+			<a href={`${base}#welcome`}>全部文章</a>
 		</div>
 		{posts.map((post) => <PostRow {post} />)}
 	</div>

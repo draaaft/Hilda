@@ -6,6 +6,7 @@ import '@fontsource-variable/noto-sans-sc';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import { base } from '../lib/urls';
 
 interface Props {
 	title: string;
@@ -20,7 +21,7 @@ const { title, pageName = '首页' } = Astro.props;
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
 		<title>{title}</title>
 	</head>
 	<body>

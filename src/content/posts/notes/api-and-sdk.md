@@ -31,7 +31,7 @@ r = requests.post(
 )
 result = r.json()
 ```
-用了 SDK，就方便很多：
+用 SDK ：
 
 ```python
 client = OpenAI(api_key=..., base_url="https://api.deepseek.com")
@@ -45,10 +45,10 @@ response = client.chat.completions.create(model="...", messages=[...])
 ### 区分
 |概念|是什么|例子
 |--|--|--|
-|SDK|一整套"开发工具包"，帮你对接某个平台/服务|微信 SDK、AWS SDK、OpenAI SDK
+|SDK|一整套"开发工具包"，对接某个平台/服务|微信 SDK、AWS SDK、OpenAI SDK
 |API|服务方提供的"接口约定"（怎么发请求、返回什么）|POST /chat/completions 这个端点
 |库 (Library)|一段可复用的代码，SDK 通常包含库|requests、numpy
-|Framework |框架	|规定你代码怎么组织的"骨架"	|Django、React
+|Framework |框架，规定代码怎么组织的"骨架"	|Django、React
 
 ### 对比curl与SDK
 |对比项	|curl	|Python (openai SDK)	|Node.js (openai SDK)

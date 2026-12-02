@@ -1,7 +1,7 @@
 ---
 title: Engineer with agent
 description:
-pubDate:
+pubDate: 2026-11-4
 ---
 [Anti-patterns: things to avoid - Agentic Engineering Patterns - Simon Willison's Weblog](https://simonwillison.net/guides/agentic-engineering-patterns/anti-patterns/)
 这篇读到这一段时的一些梳理：

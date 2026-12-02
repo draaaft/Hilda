@@ -28,7 +28,7 @@ const posts = allPosts.filter((post) => post.column === column.slug);
 			byline={`第 ${String(number).padStart(2, '0')} 栏`}
 			title={column.name}
 			statement={column.description}
-			body="这里将补充栏目收录的主题和内容（占位）。"
+			body=""
 			count={posts.length}
 			updated={posts[0]?.date}
 		/>
